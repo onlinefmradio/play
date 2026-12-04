@@ -5,765 +5,439 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ONLINEFM – DJ Studio</title>
-
 <style>
-:root{
-  --bg:#101113;
-  --panel:#191b1f;
-  --panel2:#202329;
-  --gold:#d8b45d;
-  --gold2:#f0d48b;
-  --text:#f5f5f5;
-  --muted:#92959d;
-  --green:#40d69a;
-  --red:#ff626b;
-  --border:#303238;
-}
+:root{--bg:#101113;--panel:#191b1f;--panel2:#202329;--gold:#d8b45d;--gold2:#f0d48b;--text:#f5f5f5;--muted:#92959d;--green:#40d69a;--red:#ff626b;--border:#303238}
 *{box-sizing:border-box}
-body{
-  margin:0;background:var(--bg);color:var(--text);
-  font-family:Arial,sans-serif;
-}
-button,input{font:inherit}
-button{cursor:pointer}
-header{
-  min-height:76px;padding:15px 5%;display:flex;
-  align-items:center;justify-content:space-between;
-  border-bottom:1px solid var(--border);
-  background:#151619;position:sticky;top:0;z-index:5;
-}
-.logo{font-size:23px;font-weight:900;letter-spacing:2px}
-.logo span{color:var(--gold)}
-.header-right{display:flex;align-items:center;gap:15px}
-.status{font-size:12px;color:var(--muted)}
-.dot{
-  display:inline-block;width:8px;height:8px;
-  border-radius:50%;background:var(--red);margin-right:7px;
-}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+button,input{font:inherit}button{cursor:pointer}
+header{min-height:76px;padding:15px 5%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:#151619;position:sticky;top:0;z-index:5}
+.logo{font-size:23px;font-weight:900;letter-spacing:2px}.logo span{color:var(--gold)}
+.header-right{display:flex;align-items:center;gap:15px}.status{font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:7px}
 .container{max-width:1450px;margin:auto;padding:30px 5% 60px}
-.welcome{
-  display:flex;justify-content:space-between;
-  align-items:center;gap:15px;margin-bottom:27px;
-}
-h1{font-size:27px;margin:0 0 7px}
-p{color:var(--muted);margin:0;font-size:13px;line-height:1.5}
-.badge{
-  padding:9px 14px;border:1px solid var(--border);
-  border-radius:8px;color:var(--muted);font-size:12px;
-}
+.welcome{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:27px}
+h1{font-size:27px;margin:0 0 7px}p{color:var(--muted);margin:0;font-size:13px;line-height:1.5}
+.badge{padding:9px 14px;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px}
 .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:17px}
-.card{
-  background:var(--panel);border:1px solid var(--border);
-  border-radius:13px;padding:21px;min-width:0;
-}
-.col-8{grid-column:span 8}
-.col-4{grid-column:span 4}
-.col-6{grid-column:span 6}
-.col-12{grid-column:span 12}
-.card-title{
-  font-size:14px;font-weight:750;margin-bottom:18px;
-  display:flex;justify-content:space-between;align-items:center;
-}
-.eyebrow{
-  font-size:10px;color:var(--muted);letter-spacing:1.6px;
-  text-transform:uppercase;margin-bottom:9px;
-}
-.big-status{font-size:34px;font-weight:850;letter-spacing:1px}
-.big-status.off{color:var(--red)}
-.big-status.on{color:var(--green)}
-.status-card{
-  display:flex;align-items:center;justify-content:space-between;gap:20px;
-}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:21px;min-width:0}
+.col-8{grid-column:span 8}.col-4{grid-column:span 4}.col-6{grid-column:span 6}.col-12{grid-column:span 12}
+.card-title{font-size:14px;font-weight:750;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center}
+.eyebrow{font-size:10px;color:var(--muted);letter-spacing:1.6px;text-transform:uppercase;margin-bottom:9px}
+.big-status{font-size:34px;font-weight:850;letter-spacing:1px}.big-status.off{color:var(--red)}.big-status.on{color:var(--green)}
+.status-card{display:flex;align-items:center;justify-content:space-between;gap:20px}
 .actions{display:flex;gap:9px;flex-wrap:wrap}
-.btn{
-  border:1px solid var(--border);background:var(--panel2);
-  color:white;padding:11px 15px;border-radius:8px;
-  font-size:12px;font-weight:700;transition:.2s;
-}
-.btn:hover{border-color:var(--gold);color:var(--gold2)}
-.btn.primary{background:var(--gold);color:#171717;border-color:var(--gold)}
-.btn.primary:hover{background:var(--gold2)}
-.btn.danger{border-color:#713b40;color:#ff858b}
-.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn{border:1px solid var(--border);background:var(--panel2);color:white;padding:11px 15px;border-radius:8px;font-size:12px;font-weight:700;transition:.2s}
+.btn:hover{border-color:var(--gold);color:var(--gold2)}.btn.primary{background:var(--gold);color:#171717;border-color:var(--gold)}
+.btn.primary:hover{background:var(--gold2)}.btn.danger{border-color:#713b40;color:#ff858b}.btn:disabled{opacity:.4;cursor:not-allowed}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.stat{background:var(--panel2);padding:15px;border-radius:9px}
-.stat strong{font-size:20px;display:block;margin-top:8px;overflow-wrap:anywhere}
-.stat small{font-size:11px;color:var(--muted)}
-input[type=text],select{
-  width:100%;padding:12px;background:var(--panel2);
-  border:1px solid var(--border);border-radius:8px;
-  color:white;outline:none;
-}
-input:focus,select:focus{border-color:var(--gold)}
-.field{margin-bottom:13px}
-.field label{
-  display:block;color:var(--muted);font-size:11px;margin-bottom:7px;
-}
-.slider-row{
-  display:flex;align-items:center;gap:12px;margin:13px 0 20px;
-}
-.slider-row label{width:95px;font-size:12px;color:#ddd}
-.slider-row input{flex:1;accent-color:var(--gold);min-width:0}
+.stat{background:var(--panel2);padding:15px;border-radius:9px}.stat strong{font-size:20px;display:block;margin-top:8px;overflow-wrap:anywhere}.stat small{font-size:11px;color:var(--muted)}
+input[type=text],select{width:100%;padding:12px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:white;outline:none}
+input:focus,select:focus{border-color:var(--gold)}.field{margin-bottom:13px}
+.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:7px}
+.slider-row{display:flex;align-items:center;gap:12px;margin:13px 0 20px}
+.slider-row label{width:95px;font-size:12px;color:#ddd}.slider-row input{flex:1;accent-color:var(--gold);min-width:0}
 .slider-row output{width:35px;text-align:right;font-size:12px;color:var(--gold)}
-.meter{height:8px;background:#303238;border-radius:20px;overflow:hidden}
-.meter div{
-  height:100%;width:0%;background:var(--green);transition:width .1s;
-}
-.track{
-  display:flex;align-items:center;gap:12px;padding:12px;
-  border-radius:8px;background:var(--panel2);margin-bottom:8px;
-}
-.track-icon{
-  width:37px;height:37px;border-radius:8px;
-  background:#35302a;display:grid;place-items:center;color:var(--gold);
-}
-.track-info{flex:1;min-width:0}
-.track-info strong{
-  display:block;font-size:12px;overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap;
-}
-.track-info small{color:var(--muted);font-size:10px}
-.track button{border:0;background:none;color:#ddd;font-size:17px}
+.meter{height:8px;background:#303238;border-radius:20px;overflow:hidden}.meter div{height:100%;width:0%;background:var(--green);transition:width .1s}
+.track{display:flex;align-items:center;gap:12px;padding:12px;border-radius:8px;background:var(--panel2);margin-bottom:8px}
+.track-icon{width:37px;height:37px;border-radius:8px;background:#35302a;display:grid;place-items:center;color:var(--gold)}
+.track-info{flex:1;min-width:0}.track-info strong{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track-info small{color:var(--muted);font-size:10px}.track button{border:0;background:none;color:#ddd;font-size:17px}
 .track.active{border:1px solid #94783b}
-.empty{
-  text-align:center;padding:25px;color:var(--muted);
-  font-size:12px;border:1px dashed var(--border);border-radius:8px;
-}
-.upload{
-  display:block;border:1px dashed #6c603e;border-radius:9px;
-  padding:20px;text-align:center;background:#242219;cursor:pointer;
-}
-.upload:hover{border-color:var(--gold)}
-.upload strong{font-size:12px;display:block;margin:8px}
-.upload small{color:var(--muted);font-size:10px}
-.upload input{display:none}
+.empty{text-align:center;padding:25px;color:var(--muted);font-size:12px;border:1px dashed var(--border);border-radius:8px}
+.upload{display:block;border:1px dashed #6c603e;border-radius:9px;padding:20px;text-align:center;background:#242219;cursor:pointer}
+.upload:hover{border-color:var(--gold)}.upload strong{font-size:12px;display:block;margin:8px}.upload small{color:var(--muted);font-size:10px}.upload input{display:none}
 .console{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-.channel{background:var(--panel2);border-radius:10px;padding:15px}
-.channel h3{font-size:12px;margin:0 0 14px}
-.channel .slider-row{display:block;margin:12px 0}
-.channel .slider-row label{
-  display:block;width:auto;margin-bottom:8px;
-}
-.channel input{width:100%;accent-color:var(--gold)}
-.channel output{color:var(--gold);font-size:11px}
-.notice{
-  border:1px solid #66532d;background:#29251b;color:#e4cc91;
-  border-radius:8px;padding:13px;font-size:11px;
-  line-height:1.6;margin-top:14px;
-}
+.channel{background:var(--panel2);border-radius:10px;padding:15px}.channel h3{font-size:12px;margin:0 0 14px}
+.channel .slider-row{display:block;margin:12px 0}.channel .slider-row label{display:block;width:auto;margin-bottom:8px}
+.channel input{width:100%;accent-color:var(--gold)}.channel output{color:var(--gold);font-size:11px}
+.notice{border:1px solid #66532d;background:#29251b;color:#e4cc91;border-radius:8px;padding:13px;font-size:11px;line-height:1.6;margin-top:14px}
 footer{text-align:center;padding:25px;color:#62656d;font-size:10px}
-@media(max-width:850px){
-  .col-8,.col-4,.col-6{grid-column:span 12}
-  .container{padding:23px 4%}
-  header{padding:15px 4%}
-}
-@media(max-width:500px){
-  .welcome{align-items:flex-start;flex-direction:column}
-  .stats{grid-template-columns:1fr 1fr}
-  .console{grid-template-columns:1fr}
-  .big-status{font-size:27px}
-  .header-right .status{display:none}
-}
+#studioApp,#studioFooter{display:none}
+.access-card{max-width:620px;margin:55px auto;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:28px}
+.access-card h2{margin:0 0 10px;font-size:22px}.access-card p{font-size:13px;line-height:1.7}
+.access-state{display:inline-block;margin-bottom:16px;padding:7px 10px;border-radius:7px;background:#29251b;color:var(--gold2);font-size:11px;font-weight:700}
+@media(max-width:850px){.col-8,.col-4,.col-6{grid-column:span 12}.container{padding:23px 4%}header{padding:15px 4%}}
+@media(max-width:500px){.welcome{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr 1fr}.console{grid-template-columns:1fr}.big-status{font-size:27px}.header-right .status{display:none}}
 </style>
 </head>
-
 <body>
 
 <header>
-  <div class="logo">ONLINE<span>FM</span></div>
-  <div class="header-right">
-    <div class="status">
-      <span class="dot" id="headerDot"></span>
-      <span id="headerStatus">Backend wird verbunden ...</span>
-    </div>
-    <button class="btn" id="loginBtn">Mit GitHub anmelden</button>
-  </div>
+<div class="logo">ONLINE<span>FM</span></div>
+<div class="header-right">
+<div class="status"><span class="dot" id="headerDot"></span><span id="headerStatus">Zugriff wird geprüft ...</span></div>
+<button class="btn" id="loginBtn">Mit GitHub anmelden</button>
+</div>
 </header>
 
-<main class="container">
-
-  <div class="welcome">
-    <div>
-      <div class="eyebrow">BROADCAST CONTROL CENTER</div>
-      <h1>DJ Studio</h1>
-      <p>Willkommen im ONLINEFM Moderatorenbereich.</p>
-    </div>
-    <div class="badge">VERSION 1.1 · DJ CONSOLE</div>
-  </div>
-
-  <div class="grid">
-
-    <section class="card col-8">
-      <div class="card-title">
-        <span>Sendesteuerung</span>
-        <span class="eyebrow">LIVE CONTROL</span>
-      </div>
-      <div class="status-card">
-        <div>
-          <div class="eyebrow">SENDestatus</div>
-          <div class="big-status off" id="broadcastStatus">OFF AIR</div>
-          <p id="broadcastText">Der Sender ist momentan nicht live.</p>
-        </div>
-        <div class="actions">
-          <button class="btn primary" id="startBtn">▶ Sendung starten</button>
-          <button class="btn danger" id="stopBtn" disabled>■ Beenden</button>
-        </div>
-      </div>
-      <div class="notice" id="broadcastNotice">
-        Der Livestream ist noch nicht verbunden. Ein lokaler Test ist möglich,
-        aber es wird noch kein Signal an Hörer übertragen.
-      </div>
-    </section>
-
-    <section class="card col-4">
-      <div class="card-title">Live-Statistik</div>
-      <div class="stats">
-        <div class="stat"><small>Hörer aktuell</small><strong id="listeners">–</strong></div>
-        <div class="stat"><small>Sendestatus</small><strong id="statStatus">OFF</strong></div>
-        <div class="stat"><small>Verbindung</small><strong id="connection">–</strong></div>
-      </div>
-      <p style="margin-top:13px">Echte Hörerzahlen erscheinen nach Einrichtung des Streaming-Servers.</p>
-    </section>
-
-    <section class="card col-6">
-      <div class="card-title">🎙 Mikrofonsteuerung</div>
-      <div class="field">
-        <label>Mikrofon auswählen</label>
-        <select id="micSelect">
-          <option value="">Mikrofon wird geladen ...</option>
-        </select>
-      </div>
-      <div class="actions" style="margin-bottom:18px">
-        <button class="btn primary" id="micBtn">Mikrofon aktivieren</button>
-        <button class="btn danger" id="muteBtn" disabled>Mute</button>
-      </div>
-      <div class="eyebrow">MIKROFONPEGEL · LOKALER TEST</div>
-      <div class="meter"><div id="micMeter"></div></div>
-      <div class="slider-row">
-        <label>Mikrofon</label>
-        <input type="range" min="0" max="100" value="80" id="micVolume">
-        <output id="micVolumeOut">80%</output>
-      </div>
-      <p id="micInfo">Mikrofon noch nicht aktiviert.</p>
-    </section>
-
-    <section class="card col-6">
-      <div class="card-title">🎚 Audio-Mischpult</div>
-      <div class="console">
-        <div class="channel">
-          <h3>🎙 MIKROFON</h3>
-          <div class="eyebrow">PEGEL</div>
-          <input type="range" min="0" max="100" value="80" id="mixMic">
-          <output id="mixMicOut">80%</output>
-        </div>
-        <div class="channel">
-          <h3>♫ MUSIK</h3>
-          <div class="eyebrow">PEGEL</div>
-          <input type="range" min="0" max="100" value="65" id="mixMusic">
-          <output id="mixMusicOut">65%</output>
-        </div>
-      </div>
-      <div class="slider-row" style="margin-top:20px">
-        <label>Master</label>
-        <input type="range" min="0" max="100" value="75" id="master">
-        <output id="masterOut">75%</output>
-      </div>
-      <p>Die Regler werden später mit dem gemeinsamen Sendesignal verbunden.</p>
-    </section>
-
-    <section class="card col-8">
-      <div class="card-title">
-        <span>♫ Musikbibliothek</span>
-        <span class="eyebrow">LOCAL PLAYER</span>
-      </div>
-      <label class="upload" for="musicUpload">
-        <strong>＋ Musikdateien hinzufügen</strong>
-        <small>MP3 · WAV · OGG · Dateien werden zunächst lokal geladen</small>
-        <input type="file" id="musicUpload" accept="audio/*" multiple>
-      </label>
-      <div style="margin-top:20px" class="eyebrow">PLAYLIST</div>
-      <div id="playlist">
-        <div class="empty">Noch keine Musik hinzugefügt.</div>
-      </div>
-    </section>
-
-    <section class="card col-4">
-      <div class="card-title">Aktuelle Wiedergabe</div>
-      <div class="track-icon" style="width:60px;height:60px;font-size:25px">♫</div>
-      <h3 id="currentTitle" style="font-size:16px;margin:17px 0 5px">
-        Kein Titel ausgewählt
-      </h3>
-      <p id="currentSub">Wähle einen Song aus deiner Bibliothek.</p>
-      <div class="meter" style="margin:20px 0 10px">
-        <div id="musicProgress" style="width:0%;background:var(--gold)"></div>
-      </div>
-      <div class="actions" style="justify-content:center">
-        <button class="btn" id="prevBtn">⏮</button>
-        <button class="btn primary" id="playBtn">▶</button>
-        <button class="btn" id="nextBtn">⏭</button>
-      </div>
-      <div class="slider-row" style="margin-top:20px">
-        <label>Lautstärke</label>
-        <input type="range" min="0" max="100" value="65" id="musicVolume">
-        <output id="musicVolumeOut">65%</output>
-      </div>
-      <audio id="audio" preload="metadata"></audio>
-    </section>
-
-    <section class="card col-6">
-      <div class="card-title">📡 Sendungsinformationen</div>
-      <div class="field">
-        <label>Sendungstitel</label>
-        <input type="text" id="showTitle" placeholder="z. B. ONLINEFM Abendshow">
-      </div>
-      <div class="field">
-        <label>Moderator</label>
-        <input type="text" id="djName" placeholder="Dein DJ-Name">
-      </div>
-      <div class="field">
-        <label>Beschreibung</label>
-        <input type="text" id="showDescription" placeholder="Was läuft heute?">
-      </div>
-      <p>Diese Informationen werden später an die Hörerseite übertragen.</p>
-    </section>
-
-    <section class="card col-6">
-      <div class="card-title">🔗 Hörerbereich</div>
-      <div class="eyebrow">ÖFFENTLICHER RADIO-LINK</div>
-      <input type="text" readonly id="listenerLink">
-      <button class="btn" id="copyLink" style="margin-top:12px">Link kopieren</button>
-      <div class="notice">
-        Hörer benötigen keinen Login. Die öffentliche Seite erhält später
-        ausschließlich Hörrechte.
-      </div>
-    </section>
-
-    <section class="card col-12">
-      <div class="card-title">Systemstatus</div>
-      <div class="stats">
-        <div class="stat"><small>Website</small><strong style="color:var(--green)">ONLINE</strong></div>
-        <div class="stat"><small>Audio-Server</small><strong id="audioServer">NICHT VERBUNDEN</strong></div>
-        <div class="stat"><small>GitHub OAuth</small><strong id="oauthStatus">NICHT EINGERICHTET</strong></div>
-      </div>
-      <div class="notice">
-        Der Login ist vorbereitet. Die GitHub-OAuth-Konfiguration und die
-        serverseitige Moderator-Berechtigung müssen noch eingerichtet werden.
-        Der Livestream benötigt zusätzlich einen Audio-Server.
-      </div>
-    </section>
-
-  </div>
+<main id="accessGate" class="container">
+<section class="access-card">
+<div class="access-state" id="accessState">ZUGRIFF WIRD GEPRÜFT</div>
+<h2 id="accessTitle">ONLINEFM DJ Studio</h2>
+<p id="accessMessage">Deine Anmeldung und DJ-Berechtigung werden überprüft.</p>
+<p style="margin-top:16px">Nur ausdrücklich freigeschaltete Moderatoren erhalten Zugriff auf das DJ Studio.</p>
+</section>
 </main>
 
-<footer>ONLINEFM · YOUR RADIO. YOUR SOUND. · DJ STUDIO</footer>
+<main id="studioApp" class="container">
+<div class="welcome">
+<div><div class="eyebrow">BROADCAST CONTROL CENTER</div><h1>DJ Studio</h1><p>Willkommen im ONLINEFM Moderatorenbereich.</p></div>
+<div class="badge">VERSION 1.2 · DJ CONSOLE</div>
+</div>
+
+<div class="grid">
+<section class="card col-8">
+<div class="card-title"><span>Sendesteuerung</span><span class="eyebrow">LIVE CONTROL</span></div>
+<div class="status-card"><div><div class="eyebrow">SENDESTATUS</div><div class="big-status off" id="broadcastStatus">OFF AIR</div><p id="broadcastText">Der Sender ist momentan nicht live.</p></div>
+<div class="actions"><button class="btn primary" id="startBtn">▶ Sendung starten</button><button class="btn danger" id="stopBtn" disabled>■ Beenden</button></div></div>
+<div class="notice" id="broadcastNotice">Der Livestream ist noch nicht verbunden. Ein lokaler Test ist möglich, aber es wird noch kein Signal an Hörer übertragen.</div>
+</section>
+
+<section class="card col-4">
+<div class="card-title">Live-Statistik</div>
+<div class="stats">
+<div class="stat"><small>Hörer aktuell</small><strong id="listeners">–</strong></div>
+<div class="stat"><small>Sendestatus</small><strong id="statStatus">OFF</strong></div>
+<div class="stat"><small>Verbindung</small><strong id="connection">–</strong></div>
+</div>
+<p style="margin-top:13px">Echte Hörerzahlen erscheinen nach Einrichtung des Streaming-Servers.</p>
+</section>
+
+<section class="card col-6">
+<div class="card-title">🎙 Mikrofonsteuerung</div>
+<div class="field"><label>Mikrofon auswählen</label><select id="micSelect"><option value="">Mikrofon wird geladen ...</option></select></div>
+<div class="actions" style="margin-bottom:18px"><button class="btn primary" id="micBtn">Mikrofon aktivieren</button><button class="btn danger" id="muteBtn" disabled>Mute</button></div>
+<div class="eyebrow">MIKROFONPEGEL · LOKALER TEST</div><div class="meter"><div id="micMeter"></div></div>
+<div class="slider-row"><label>Mikrofon</label><input type="range" min="0" max="100" value="80" id="micVolume"><output id="micVolumeOut">80%</output></div>
+<p id="micInfo">Mikrofon noch nicht aktiviert.</p>
+</section>
+
+<section class="card col-6">
+<div class="card-title">🎚 Audio-Mischpult</div>
+<div class="console">
+<div class="channel"><h3>🎙 MIKROFON</h3><div class="eyebrow">PEGEL</div><input type="range" min="0" max="100" value="80" id="mixMic"><output id="mixMicOut">80%</output></div>
+<div class="channel"><h3>♫ MUSIK</h3><div class="eyebrow">PEGEL</div><input type="range" min="0" max="100" value="65" id="mixMusic"><output id="mixMusicOut">65%</output></div>
+</div>
+<div class="slider-row" style="margin-top:20px"><label>Master</label><input type="range" min="0" max="100" value="75" id="master"><output id="masterOut">75%</output></div>
+<p>Die Regler werden später mit dem gemeinsamen Sendesignal verbunden.</p>
+</section>
+
+<section class="card col-8">
+<div class="card-title"><span>♫ Musikbibliothek</span><span class="eyebrow">LOCAL PLAYER</span></div>
+<label class="upload" for="musicUpload"><strong>＋ Musikdateien hinzufügen</strong><small>MP3 · WAV · OGG · Dateien werden zunächst lokal geladen</small><input type="file" id="musicUpload" accept="audio/*" multiple></label>
+<div style="margin-top:20px" class="eyebrow">PLAYLIST</div><div id="playlist"><div class="empty">Noch keine Musik hinzugefügt.</div></div>
+</section>
+
+<section class="card col-4">
+<div class="card-title">Aktuelle Wiedergabe</div>
+<div class="track-icon" style="width:60px;height:60px;font-size:25px">♫</div>
+<h3 id="currentTitle" style="font-size:16px;margin:17px 0 5px">Kein Titel ausgewählt</h3>
+<p id="currentSub">Wähle einen Song aus deiner Bibliothek.</p>
+<div class="meter" style="margin:20px 0 10px"><div id="musicProgress" style="width:0%;background:var(--gold)"></div></div>
+<div class="actions" style="justify-content:center"><button class="btn" id="prevBtn">⏮</button><button class="btn primary" id="playBtn">▶</button><button class="btn" id="nextBtn">⏭</button></div>
+<div class="slider-row" style="margin-top:20px"><label>Lautstärke</label><input type="range" min="0" max="100" value="65" id="musicVolume"><output id="musicVolumeOut">65%</output></div>
+<audio id="audio" preload="metadata"></audio>
+</section>
+
+<section class="card col-6">
+<div class="card-title">📡 Sendungsinformationen</div>
+<div class="field"><label>Sendungstitel</label><input type="text" id="showTitle" placeholder="z. B. ONLINEFM Abendshow"></div>
+<div class="field"><label>Moderator</label><input type="text" id="djName" placeholder="Dein DJ-Name"></div>
+<div class="field"><label>Beschreibung</label><input type="text" id="showDescription" placeholder="Was läuft heute?"></div>
+<p>Diese Informationen werden später an die Hörerseite übertragen.</p>
+</section>
+
+<section class="card col-6">
+<div class="card-title">🔗 Hörerbereich</div><div class="eyebrow">ÖFFENTLICHER RADIO-LINK</div>
+<input type="text" readonly id="listenerLink"><button class="btn" id="copyLink" style="margin-top:12px">Link kopieren</button>
+<div class="notice">Hörer benötigen keinen Login. Die öffentliche Seite erhält später ausschließlich Hörrechte.</div>
+</section>
+
+<section class="card col-12">
+<div class="card-title">Systemstatus</div>
+<div class="stats">
+<div class="stat"><small>Website</small><strong style="color:var(--green)">ONLINE</strong></div>
+<div class="stat"><small>Audio-Server</small><strong id="audioServer">NICHT VERBUNDEN</strong></div>
+<div class="stat"><small>DJ-Zugriff</small><strong id="oauthStatus">PRÜFUNG LÄUFT</strong></div>
+</div>
+<div class="notice">Die DJ-Freigabe wird anhand der Tabelle radio_djs in Supabase geprüft. Echte Sendefunktionen müssen zusätzlich serverseitig geschützt werden. Der Livestream benötigt weiterhin einen Audio-Server.</div>
+</section>
+</div>
+</main>
+
+<footer id="studioFooter">ONLINEFM · YOUR RADIO. YOUR SOUND. · DJ STUDIO</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
 /* SUPABASE */
-const SUPABASE_URL = "https://iwqezmgfxnyiqsmmkcfk.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_jy-Gy3WgYP4gnAKYZs1WMw_pwakf52H";
+const SUPABASE_URL="https://iwqezmgfxnyiqsmmkcfk.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_jy-Gy3WgYP4gnAKYZs1WMw_pwakf52H";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+const audio=$("audio");
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
-
-const $ = id => document.getElementById(id);
-const audio = $("audio");
-
-let songs = [];
-let current = -1;
-let micStream = null;
-let audioContext = null;
-let analyser = null;
-let meterFrame = null;
-let isLive = false;
-let isMuted = false;
+let songs=[],current=-1,micStream=null,audioContext=null,analyser=null,meterFrame=null,isLive=false,isMuted=false;
 
 /* SLIDER */
-function setSlider(id, outputId, callback) {
-  const slider = $(id);
-  const output = $(outputId);
-
-  function update() {
-    output.textContent = slider.value + "%";
-    if (callback) callback(Number(slider.value));
-  }
-
-  slider.addEventListener("input", update);
-  update();
+function setSlider(id,out,callback){
+const slider=$(id),output=$(out);
+function update(){output.textContent=slider.value+"%";if(callback)callback(Number(slider.value));}
+slider.addEventListener("input",update);update();
 }
-
 setSlider("musicVolume","musicVolumeOut",v=>audio.volume=v/100);
 setSlider("micVolume","micVolumeOut");
 setSlider("mixMic","mixMicOut");
 setSlider("mixMusic","mixMusicOut");
 setSlider("master","masterOut");
 
-/* MIKROFONE */
-async function loadMicrophones() {
-  if (!navigator.mediaDevices?.enumerateDevices) return;
-
-  try {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const mics = devices.filter(d=>d.kind==="audioinput");
-
-    $("micSelect").innerHTML = "";
-
-    mics.forEach((mic,i)=>{
-      const option=document.createElement("option");
-      option.value=mic.deviceId;
-      option.textContent=mic.label || "Mikrofon "+(i+1);
-      $("micSelect").appendChild(option);
-    });
-
-    if (!mics.length) {
-      $("micSelect").innerHTML="<option value=''>Kein Mikrofon gefunden</option>";
-    }
-  } catch(e) {
-    $("micSelect").innerHTML="<option value=''>Geräteliste nicht verfügbar</option>";
-  }
+/* MIKROFON */
+async function loadMicrophones(){
+if(!navigator.mediaDevices?.enumerateDevices)return;
+try{
+const devices=await navigator.mediaDevices.enumerateDevices();
+const mics=devices.filter(d=>d.kind==="audioinput");
+$("micSelect").innerHTML="";
+mics.forEach((mic,i)=>{
+const option=document.createElement("option");
+option.value=mic.deviceId;option.textContent=mic.label||"Mikrofon "+(i+1);
+$("micSelect").appendChild(option);
+});
+if(!mics.length)$("micSelect").innerHTML="<option value=''>Kein Mikrofon gefunden</option>";
+}catch(e){$("micSelect").innerHTML="<option value=''>Geräteliste nicht verfügbar</option>";}
 }
 
-async function startMic() {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    alert("Mikrofonzugriff benötigt HTTPS oder localhost.");
-    return;
-  }
-
-  try {
-    stopMic();
-
-    micStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        deviceId: $("micSelect").value
-          ? {exact:$("micSelect").value}
-          : undefined,
-        echoCancellation:true,
-        noiseSuppression:true
-      }
-    });
-
-    audioContext = new AudioContext();
-    const source = audioContext.createMediaStreamSource(micStream);
-    analyser = audioContext.createAnalyser();
-    analyser.fftSize = 256;
-    source.connect(analyser);
-
-    $("micBtn").textContent="Mikrofon deaktivieren";
-    $("muteBtn").disabled=false;
-    $("micInfo").textContent="Mikrofon aktiv – lokaler Pegeltest.";
-    $("micSelect").disabled=true;
-
-    isMuted=false;
-    $("muteBtn").textContent="Mute";
-
-    updateMeter();
-    loadMicrophones();
-
-  } catch(e) {
-    alert("Mikrofon konnte nicht aktiviert werden: "+e.message);
-  }
+async function startMic(){
+if(!navigator.mediaDevices?.getUserMedia){alert("Mikrofonzugriff benötigt HTTPS oder localhost.");return;}
+try{
+stopMic();
+micStream=await navigator.mediaDevices.getUserMedia({audio:{
+deviceId:$("micSelect").value?{exact:$("micSelect").value}:undefined,
+echoCancellation:true,noiseSuppression:true
+}});
+audioContext=new AudioContext();
+const source=audioContext.createMediaStreamSource(micStream);
+analyser=audioContext.createAnalyser();analyser.fftSize=256;source.connect(analyser);
+$("micBtn").textContent="Mikrofon deaktivieren";$("muteBtn").disabled=false;
+$("micInfo").textContent="Mikrofon aktiv – lokaler Pegeltest.";
+$("micSelect").disabled=true;isMuted=false;$("muteBtn").textContent="Mute";
+updateMeter();loadMicrophones();
+}catch(e){alert("Mikrofon konnte nicht aktiviert werden: "+e.message);}
 }
 
-function updateMeter() {
-  if (!analyser) return;
-
-  const data = new Uint8Array(analyser.frequencyBinCount);
-  analyser.getByteFrequencyData(data);
-
-  const avg = data.reduce((a,b)=>a+b,0)/data.length;
-  const volume = Number($("micVolume").value)/100;
-
-  $("micMeter").style.width=Math.min(100,avg*1.7*volume)+"%";
-  meterFrame=requestAnimationFrame(updateMeter);
+function updateMeter(){
+if(!analyser)return;
+const data=new Uint8Array(analyser.frequencyBinCount);
+analyser.getByteFrequencyData(data);
+const avg=data.reduce((a,b)=>a+b,0)/data.length;
+const volume=Number($("micVolume").value)/100;
+$("micMeter").style.width=Math.min(100,avg*1.7*volume)+"%";
+meterFrame=requestAnimationFrame(updateMeter);
 }
 
-function stopMic() {
-  if (meterFrame) cancelAnimationFrame(meterFrame);
-  if (micStream) micStream.getTracks().forEach(t=>t.stop());
-  if (audioContext) audioContext.close();
-
-  micStream=null;
-  audioContext=null;
-  analyser=null;
-
-  $("micMeter").style.width="0%";
-  $("micBtn").textContent="Mikrofon aktivieren";
-  $("muteBtn").disabled=true;
-  $("micSelect").disabled=false;
-  $("micInfo").textContent="Mikrofon noch nicht aktiviert.";
+function stopMic(){
+if(meterFrame)cancelAnimationFrame(meterFrame);
+if(micStream)micStream.getTracks().forEach(t=>t.stop());
+if(audioContext)audioContext.close();
+micStream=null;audioContext=null;analyser=null;
+$("micMeter").style.width="0%";$("micBtn").textContent="Mikrofon aktivieren";
+$("muteBtn").disabled=true;$("micSelect").disabled=false;
+$("micInfo").textContent="Mikrofon noch nicht aktiviert.";
 }
-
 $("micBtn").onclick=()=>micStream?stopMic():startMic();
-
 $("muteBtn").onclick=()=>{
-  if (!micStream) return;
-
-  isMuted=!isMuted;
-  micStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);
-
-  $("muteBtn").textContent=isMuted?"Unmute":"Mute";
-  $("micInfo").textContent=isMuted
-    ?"Mikrofon stummgeschaltet."
-    :"Mikrofon aktiv – lokaler Pegeltest.";
+if(!micStream)return;
+isMuted=!isMuted;micStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);
+$("muteBtn").textContent=isMuted?"Unmute":"Mute";
+$("micInfo").textContent=isMuted?"Mikrofon stummgeschaltet.":"Mikrofon aktiv – lokaler Pegeltest.";
 };
 
 /* MUSIKBIBLIOTHEK */
 $("musicUpload").onchange=e=>{
-  [...e.target.files].forEach(file=>{
-    if (!file.type.startsWith("audio/")) return;
-
-    songs.push({
-      name:file.name,
-      url:URL.createObjectURL(file)
-    });
-  });
-
-  renderPlaylist();
-
-  if (current===-1 && songs.length) selectSong(0);
-  e.target.value="";
+[...e.target.files].forEach(file=>{
+if(file.type.startsWith("audio/"))songs.push({name:file.name,url:URL.createObjectURL(file)});
+});
+renderPlaylist();if(current===-1&&songs.length)selectSong(0);e.target.value="";
 };
 
-function renderPlaylist() {
-  const list=$("playlist");
-  list.innerHTML="";
-
-  if (!songs.length) {
-    list.innerHTML='<div class="empty">Noch keine Musik hinzugefügt.</div>';
-    return;
-  }
-
-  songs.forEach((song,i)=>{
-    const row=document.createElement("div");
-    row.className="track"+(i===current?" active":"");
-
-    const icon=document.createElement("div");
-    icon.className="track-icon";
-    icon.textContent="♫";
-
-    const info=document.createElement("div");
-    info.className="track-info";
-
-    const title=document.createElement("strong");
-    title.textContent=song.name;
-
-    const sub=document.createElement("small");
-    sub.textContent=i===current?"Ausgewählt":"Musikdatei";
-
-    info.append(title,sub);
-
-    const play=document.createElement("button");
-    play.textContent="▶";
-    play.title="Abspielen";
-    play.onclick=()=>selectSong(i);
-
-    const remove=document.createElement("button");
-    remove.textContent="×";
-    remove.title="Aus Playlist entfernen";
-
-    remove.onclick=()=>{
-      if (i===current) {
-        audio.pause();
-        audio.removeAttribute("src");
-        current=-1;
-      } else if (i<current) {
-        current--;
-      }
-
-      URL.revokeObjectURL(song.url);
-      songs.splice(i,1);
-
-      renderPlaylist();
-      updateCurrent();
-    };
-
-    row.append(icon,info,play,remove);
-    list.appendChild(row);
-  });
+function renderPlaylist(){
+const list=$("playlist");list.innerHTML="";
+if(!songs.length){list.innerHTML='<div class="empty">Noch keine Musik hinzugefügt.</div>';return;}
+songs.forEach((song,i)=>{
+const row=document.createElement("div");row.className="track"+(i===current?" active":"");
+const icon=document.createElement("div");icon.className="track-icon";icon.textContent="♫";
+const info=document.createElement("div");info.className="track-info";
+const title=document.createElement("strong");title.textContent=song.name;
+const sub=document.createElement("small");sub.textContent=i===current?"Ausgewählt":"Musikdatei";
+info.append(title,sub);
+const play=document.createElement("button");play.textContent="▶";play.title="Abspielen";play.onclick=()=>selectSong(i);
+const remove=document.createElement("button");remove.textContent="×";remove.title="Aus Playlist entfernen";
+remove.onclick=()=>{
+if(i===current){audio.pause();audio.removeAttribute("src");current=-1;}
+else if(i<current)current--;
+URL.revokeObjectURL(song.url);songs.splice(i,1);renderPlaylist();updateCurrent();
+};
+row.append(icon,info,play,remove);list.appendChild(row);
+});
 }
 
-function selectSong(i) {
-  if (i<0 || i>=songs.length) return;
-
-  current=i;
-  audio.src=songs[i].url;
-  audio.load();
-  audio.play().catch(()=>{});
-
-  renderPlaylist();
-  updateCurrent();
+function selectSong(i){
+if(i<0||i>=songs.length)return;
+current=i;audio.src=songs[i].url;audio.load();audio.play().catch(()=>{});
+renderPlaylist();updateCurrent();
 }
-
-function updateCurrent() {
-  $("currentTitle").textContent=current>=0
-    ?songs[current].name
-    :"Kein Titel ausgewählt";
-
-  $("currentSub").textContent=current>=0
-    ?"ONLINEFM Musikbibliothek"
-    :"Wähle einen Song aus deiner Bibliothek.";
+function updateCurrent(){
+$("currentTitle").textContent=current>=0?songs[current].name:"Kein Titel ausgewählt";
+$("currentSub").textContent=current>=0?"ONLINEFM Musikbibliothek":"Wähle einen Song aus deiner Bibliothek.";
 }
-
 $("playBtn").onclick=()=>{
-  if (current===-1) {
-    if (songs.length) selectSong(0);
-    return;
-  }
-
-  if (audio.paused) audio.play();
-  else audio.pause();
+if(current===-1){if(songs.length)selectSong(0);return;}
+if(audio.paused)audio.play();else audio.pause();
 };
-
-$("nextBtn").onclick=()=>{
-  if (songs.length) selectSong((current+1)%songs.length);
-};
-
-$("prevBtn").onclick=()=>{
-  if (songs.length) selectSong((current-1+songs.length)%songs.length);
-};
-
-audio.onended=()=>{
-  if (current<songs.length-1) selectSong(current+1);
-  else audio.currentTime=0;
-};
-
+$("nextBtn").onclick=()=>{if(songs.length)selectSong((current+1)%songs.length);};
+$("prevBtn").onclick=()=>{if(songs.length)selectSong((current-1+songs.length)%songs.length);};
+audio.onended=()=>{if(current<songs.length-1)selectSong(current+1);else audio.currentTime=0;};
 audio.onplay=()=>$("playBtn").textContent="Ⅱ";
 audio.onpause=()=>$("playBtn").textContent="▶";
-
 audio.ontimeupdate=()=>{
-  const percent=audio.duration
-    ?audio.currentTime/audio.duration*100
-    :0;
-
-  $("musicProgress").style.width=percent+"%";
+const percent=audio.duration?audio.currentTime/audio.duration*100:0;
+$("musicProgress").style.width=percent+"%";
 };
 
-/* LOKALER TESTBETRIEB – KEIN ÖFFENTLICHER LIVESTREAM */
+/* LOKALER TEST – KEIN ÖFFENTLICHER LIVESTREAM */
 $("startBtn").onclick=()=>{
-  if (!micStream) {
-    alert("Bitte aktiviere zuerst dein Mikrofon.");
-    return;
-  }
-
-  if (!songs.length) {
-    alert("Bitte lade zuerst eine Musikdatei hoch.");
-    return;
-  }
-
-  isLive=true;
-
-  $("broadcastStatus").textContent="LOCAL TEST";
-  $("broadcastStatus").className="big-status on";
-  $("broadcastText").textContent="Lokaler Testbetrieb – nicht öffentlich übertragen.";
-  $("broadcastNotice").textContent=
-    "Die lokale Prüfung läuft. Es wird noch kein Signal an Hörer übertragen.";
-
-  $("startBtn").disabled=true;
-  $("stopBtn").disabled=false;
-  $("statStatus").textContent="TEST";
+if(!micStream){alert("Bitte aktiviere zuerst dein Mikrofon.");return;}
+if(!songs.length){alert("Bitte lade zuerst eine Musikdatei hoch.");return;}
+isLive=true;$("broadcastStatus").textContent="LOCAL TEST";
+$("broadcastStatus").className="big-status on";
+$("broadcastText").textContent="Lokaler Testbetrieb – nicht öffentlich übertragen.";
+$("broadcastNotice").textContent="Die lokale Prüfung läuft. Es wird noch kein Signal an Hörer übertragen.";
+$("startBtn").disabled=true;$("stopBtn").disabled=false;$("statStatus").textContent="TEST";
 };
-
 $("stopBtn").onclick=()=>{
-  isLive=false;
-
-  $("broadcastStatus").textContent="OFF AIR";
-  $("broadcastStatus").className="big-status off";
-  $("broadcastText").textContent="Der lokale Testbetrieb wurde beendet.";
-  $("broadcastNotice").textContent="Kein Audio wird an Hörer übertragen.";
-
-  $("startBtn").disabled=false;
-  $("stopBtn").disabled=true;
-  $("statStatus").textContent="OFF";
+isLive=false;$("broadcastStatus").textContent="OFF AIR";
+$("broadcastStatus").className="big-status off";
+$("broadcastText").textContent="Der lokale Testbetrieb wurde beendet.";
+$("broadcastNotice").textContent="Kein Audio wird an Hörer übertragen.";
+$("startBtn").disabled=false;$("stopBtn").disabled=true;$("statStatus").textContent="OFF";
 };
 
-/* GITHUB LOGIN ÜBER SUPABASE */
-async function updateLoginButton() {
-  const {data:{session},error} = await supabaseClient.auth.getSession();
+/* GITHUB-LOGIN UND DJ-WHITELIST */
+let accessCheckNumber=0;
 
-  if (error) {
-    $("headerStatus").textContent="Supabase-Verbindung fehlgeschlagen";
-    return;
-  }
+function showAccessGate(state,title,message){
+$("studioApp").style.display="none";
+$("studioFooter").style.display="none";
+$("accessGate").style.display="block";
+$("accessState").textContent=state;
+$("accessTitle").textContent=title;
+$("accessMessage").textContent=message;
+}
 
-  const btn=$("loginBtn");
+async function refreshAccess(){
+const checkNumber=++accessCheckNumber;
+const btn=$("loginBtn");
 
-  if (session?.user) {
-    btn.textContent="Abmelden";
+showAccessGate("ZUGRIFF WIRD GEPRÜFT","ONLINEFM DJ Studio","Deine Anmeldung und DJ-Berechtigung werden überprüft.");
 
-    const username =
-      session.user.user_metadata?.user_name ||
-      session.user.user_metadata?.preferred_username ||
-      session.user.email ||
-      "angemeldet";
+const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+if(checkNumber!==accessCheckNumber)return;
 
-    $("headerStatus").textContent="GitHub: "+username;
-    $("oauthStatus").textContent="ANGEMELDET";
-    $("headerDot").style.background="var(--green)";
-  } else {
-    btn.textContent="Mit GitHub anmelden";
-    $("headerStatus").textContent="Nicht angemeldet";
-    $("oauthStatus").textContent="ABGEMELDET";
-    $("headerDot").style.background="var(--red)";
-  }
+if(sessionError){
+btn.textContent="Erneut versuchen";
+$("headerStatus").textContent="Verbindung fehlgeschlagen";
+$("headerDot").style.background="var(--red)";
+showAccessGate("VERBINDUNGSFEHLER","Anmeldung konnte nicht geprüft werden",sessionError.message);
+return;
+}
+
+const session=sessionData.session;
+if(!session){
+btn.textContent="Mit GitHub anmelden";
+$("headerStatus").textContent="Nicht angemeldet";
+$("oauthStatus").textContent="ABGEMELDET";
+$("headerDot").style.background="var(--red)";
+showAccessGate("ANMELDUNG ERFORDERLICH","Willkommen bei ONLINEFM","Melde dich mit dem freigegebenen GitHub-Konto an, um das DJ Studio zu öffnen.");
+return;
+}
+
+btn.textContent="Abmelden";
+const username=session.user.user_metadata?.user_name||
+session.user.user_metadata?.preferred_username||
+session.user.email||"angemeldet";
+
+$("headerStatus").textContent="DJ-Berechtigung wird geprüft …";
+$("headerDot").style.background="var(--gold)";
+
+/* Nur den eigenen Whitelist-Eintrag abfragen */
+const {data:djRecord,error:djError}=await supabaseClient
+.from("radio_djs")
+.select("user_id")
+.eq("user_id",session.user.id)
+.maybeSingle();
+
+if(checkNumber!==accessCheckNumber)return;
+
+if(djError){
+$("oauthStatus").textContent="PRÜFUNG FEHLGESCHLAGEN";
+$("headerStatus").textContent="DJ-Berechtigung nicht prüfbar";
+$("headerDot").style.background="var(--red)";
+showAccessGate("BERECHTIGUNG NICHT PRÜFBAR","Zugriff vorübergehend gesperrt",
+"Die DJ-Freigabe konnte nicht geladen werden. Prüfe die SELECT-Policy der Tabelle radio_djs. Fehler: "+djError.message);
+return;
+}
+
+if(!djRecord){
+$("oauthStatus").textContent="KEIN DJ-ZUGRIFF";
+$("headerStatus").textContent="Nicht als DJ freigeschaltet";
+$("headerDot").style.background="var(--red)";
+showAccessGate("ZUGRIFF VERWEIGERT","Du bist nicht als DJ freigeschaltet",
+"Das GitHub-Konto „"+username+"“ ist angemeldet, besitzt aber keine Freigabe für das ONLINEFM DJ Studio.");
+return;
+}
+
+$("oauthStatus").textContent="DJ FREIGESCHALTET";
+$("headerStatus").textContent="ONLINEFM DJ: "+username;
+$("headerDot").style.background="var(--green)";
+$("accessGate").style.display="none";
+$("studioApp").style.display="block";
+$("studioFooter").style.display="block";
 }
 
 $("loginBtn").onclick=async()=>{
-  const {data:{session}}=await supabaseClient.auth.getSession();
+const {data,error:sessionError}=await supabaseClient.auth.getSession();
+if(sessionError){alert("Sitzung konnte nicht geprüft werden: "+sessionError.message);return;}
 
-  if (session) {
-    const {error}=await supabaseClient.auth.signOut();
+if(data.session){
+const {error}=await supabaseClient.auth.signOut();
+if(error){alert("Abmelden fehlgeschlagen: "+error.message);return;}
+await refreshAccess();return;
+}
 
-    if (error) {
-      alert("Abmelden fehlgeschlagen: "+error.message);
-      return;
-    }
-
-    await updateLoginButton();
-    return;
-  }
-
-  const {error}=await supabaseClient.auth.signInWithOAuth({
-    provider:"github",
-    options:{
-      redirectTo:window.location.origin+window.location.pathname
-    }
-  });
-
-  if (error) {
-    alert("GitHub-Anmeldung fehlgeschlagen: "+error.message);
-  }
+const {error}=await supabaseClient.auth.signInWithOAuth({
+provider:"github",
+options:{redirectTo:window.location.origin+window.location.pathname}
+});
+if(error)alert("GitHub-Anmeldung fehlgeschlagen: "+error.message);
 };
 
+/* Auth-Events außerhalb des Supabase-Callbacks prüfen */
 supabaseClient.auth.onAuthStateChange(()=>{
-  updateLoginButton();
+window.setTimeout(()=>refreshAccess(),0);
 });
-
-updateLoginButton();
+refreshAccess();
 
 /* HÖRERLINK */
-const listenerURL =
-  window.location.origin+
-  window.location.pathname.replace(/\/[^/]*$/,"/listen.html");
-
+const listenerURL=window.location.origin+
+window.location.pathname.replace(/\/[^/]*$/,"/listen.html");
 $("listenerLink").value=listenerURL;
-
 $("copyLink").onclick=async()=>{
-  try {
-    await navigator.clipboard.writeText(listenerURL);
-    alert("Hörerlink kopiert!");
-  } catch(e) {
-    $("listenerLink").select();
-    alert("Bitte den markierten Link kopieren.");
-  }
+try{await navigator.clipboard.writeText(listenerURL);alert("Hörerlink kopiert!");}
+catch(e){$("listenerLink").select();alert("Bitte den markierten Link kopieren.");}
 };
 
 /* START */
 navigator.mediaDevices?.addEventListener?.("devicechange",loadMicrophones);
 loadMicrophones();
 </script>
-
 </body>
 </html>
