@@ -3,225 +3,262 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ONLINEFM – DJ Studio</title>
 <style>
-:root{--bg:#101113;--panel:#191b1f;--panel2:#202329;--gold:#d8b45d;--gold2:#f0d48b;--text:#f5f5f5;--muted:#92959d;--green:#40d69a;--red:#ff626b;--border:#303238}
+:root{--bg:#101113;--panel:#191b1f;--panel2:#202329;--gold:#d8b45d;--text:#f5f5f5;--muted:#92959d;--green:#40d69a;--red:#ff626b;--border:#303238}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
 button,input{font:inherit}button{cursor:pointer}
-header{min-height:76px;padding:15px 5%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:#151619;position:sticky;top:0;z-index:5}
+header{padding:18px 5%;display:flex;justify-content:space-between;align-items:center;background:#151619;border-bottom:1px solid var(--border)}
 .logo{font-size:23px;font-weight:900;letter-spacing:2px}.logo span{color:var(--gold)}
-.header-right{display:flex;align-items:center;gap:15px}.status{font-size:12px;color:var(--muted)}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:7px}
-.container{max-width:1450px;margin:auto;padding:30px 5% 60px}
-.welcome{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:27px}
-h1{font-size:27px;margin:0 0 7px}p{color:var(--muted);margin:0;font-size:13px;line-height:1.5}
-.badge{padding:9px 14px;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:17px}
+.container{max-width:1250px;margin:auto;padding:30px 5%}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .card{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:21px;min-width:0}
-.col-8{grid-column:span 8}.col-4{grid-column:span 4}.col-6{grid-column:span 6}.col-12{grid-column:span 12}
-.card-title{font-size:14px;font-weight:750;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center}
-.eyebrow{font-size:10px;color:var(--muted);letter-spacing:1.6px;text-transform:uppercase;margin-bottom:9px}
-.big-status{font-size:34px;font-weight:850;letter-spacing:1px}.big-status.off{color:var(--red)}.big-status.on{color:var(--green)}
-.status-card{display:flex;align-items:center;justify-content:space-between;gap:20px}
-.actions{display:flex;gap:9px;flex-wrap:wrap}
-.btn{border:1px solid var(--border);background:var(--panel2);color:white;padding:11px 15px;border-radius:8px;font-size:12px;font-weight:700;transition:.2s}
-.btn:hover{border-color:var(--gold);color:var(--gold2)}.btn.primary{background:var(--gold);color:#171717;border-color:var(--gold)}
-.btn.primary:hover{background:var(--gold2)}.btn.danger{border-color:#713b40;color:#ff858b}.btn:disabled{opacity:.4;cursor:not-allowed}
+.full{grid-column:1/-1}
+h1{font-size:27px;margin:0 0 7px}
+h2{font-size:15px;margin:0 0 17px}
+p{font-size:13px;color:var(--muted);line-height:1.6}
+label{display:block;color:var(--muted);font-size:11px;margin:13px 0 7px}
+input[type=text],select{width:100%;padding:12px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:white}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.btn{padding:11px 15px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:white;font-weight:bold;font-size:12px;margin:4px 3px 4px 0}
+.btn.primary{background:var(--gold);color:#171717;border-color:var(--gold)}
+.btn.danger{color:#ff858b;border-color:#713b40}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.status{font-size:31px;font-weight:900;color:var(--red)}
+.status.live{color:var(--green)}
+.small{font-size:11px;color:var(--muted)}
+.notice{padding:13px;background:#29251b;border:1px solid #66532d;border-radius:8px;color:#e4cc91;font-size:12px;line-height:1.6;margin-top:13px}
+.track{display:flex;gap:12px;align-items:center;background:var(--panel2);padding:12px;border-radius:8px;margin:8px 0}
+.track span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.track button{background:none;border:0;color:white}
+.meter{height:8px;background:#303238;border-radius:20px;overflow:hidden;margin:12px 0}
+.meter div{height:100%;width:0;background:var(--green)}
+#studio,#footer{display:none}
+#gate{max-width:620px;margin:60px auto;padding:25px;background:var(--panel);border:1px solid var(--border);border-radius:13px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.stat{background:var(--panel2);padding:15px;border-radius:9px}.stat strong{font-size:20px;display:block;margin-top:8px;overflow-wrap:anywhere}.stat small{font-size:11px;color:var(--muted)}
-input[type=text],select{width:100%;padding:12px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:white;outline:none}
-input:focus,select:focus{border-color:var(--gold)}.field{margin-bottom:13px}
-.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:7px}
-.slider-row{display:flex;align-items:center;gap:12px;margin:13px 0 20px}
-.slider-row label{width:95px;font-size:12px;color:#ddd}.slider-row input{flex:1;accent-color:var(--gold);min-width:0}
-.slider-row output{width:35px;text-align:right;font-size:12px;color:var(--gold)}
-.meter{height:8px;background:#303238;border-radius:20px;overflow:hidden}.meter div{height:100%;width:0%;background:var(--green);transition:width .1s}
-.track{display:flex;align-items:center;gap:12px;padding:12px;border-radius:8px;background:var(--panel2);margin-bottom:8px}
-.track-icon{width:37px;height:37px;border-radius:8px;background:#35302a;display:grid;place-items:center;color:var(--gold)}
-.track-info{flex:1;min-width:0}.track-info strong{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.track-info small{color:var(--muted);font-size:10px}.track button{border:0;background:none;color:#ddd;font-size:17px}
-.track.active{border:1px solid #94783b}
-.empty{text-align:center;padding:25px;color:var(--muted);font-size:12px;border:1px dashed var(--border);border-radius:8px}
-.upload{display:block;border:1px dashed #6c603e;border-radius:9px;padding:20px;text-align:center;background:#242219;cursor:pointer}
-.upload:hover{border-color:var(--gold)}.upload strong{font-size:12px;display:block;margin:8px}.upload small{color:var(--muted);font-size:10px}.upload input{display:none}
-.console{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-.channel{background:var(--panel2);border-radius:10px;padding:15px}.channel h3{font-size:12px;margin:0 0 14px}
-.channel .slider-row{display:block;margin:12px 0}.channel .slider-row label{display:block;width:auto;margin-bottom:8px}
-.channel input{width:100%;accent-color:var(--gold)}.channel output{color:var(--gold);font-size:11px}
-.notice{border:1px solid #66532d;background:#29251b;color:#e4cc91;border-radius:8px;padding:13px;font-size:11px;line-height:1.6;margin-top:14px}
+.stat{background:var(--panel2);padding:13px;border-radius:8px;min-width:0}
+.stat strong{display:block;margin-top:7px;overflow-wrap:anywhere}
+.upload{display:block;padding:18px;text-align:center;border:1px dashed #6c603e;border-radius:8px;cursor:pointer;background:#242219}
+.upload input{display:none}
 footer{text-align:center;padding:25px;color:#62656d;font-size:10px}
-#studioApp,#studioFooter{display:none}
-.access-card{max-width:620px;margin:55px auto;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:28px}
-.access-card h2{margin:0 0 10px;font-size:22px}.access-card p{font-size:13px;line-height:1.7}
-.access-state{display:inline-block;margin-bottom:16px;padding:7px 10px;border-radius:7px;background:#29251b;color:var(--gold2);font-size:11px;font-weight:700}
-@media(max-width:850px){.col-8,.col-4,.col-6{grid-column:span 12}.container{padding:23px 4%}header{padding:15px 4%}}
-@media(max-width:500px){.welcome{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr 1fr}.console{grid-template-columns:1fr}.big-status{font-size:27px}.header-right .status{display:none}}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.container{padding:22px 4%}.stats{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 
 <header>
 <div class="logo">ONLINE<span>FM</span></div>
-<div class="header-right">
-<div class="status"><span class="dot" id="headerDot"></span><span id="headerStatus">Zugriff wird geprüft ...</span></div>
+<div>
+<span class="small" id="headerStatus">Zugriff wird geprüft</span>
 <button class="btn" id="loginBtn">Mit GitHub anmelden</button>
 </div>
 </header>
 
-<main id="accessGate" class="container">
-<section class="access-card">
-<div class="access-state" id="accessState">ZUGRIFF WIRD GEPRÜFT</div>
-<h2 id="accessTitle">ONLINEFM DJ Studio</h2>
-<p id="accessMessage">Deine Anmeldung und DJ-Berechtigung werden überprüft.</p>
-<p style="margin-top:16px">Nur ausdrücklich freigeschaltete Moderatoren erhalten Zugriff auf das DJ Studio.</p>
-</section>
+<main id="gate">
+<h2 id="gateTitle">ONLINEFM DJ Studio</h2>
+<p id="gateMessage">Deine DJ-Berechtigung wird geprüft.</p>
+<p>Nur freigeschaltete Moderatoren erhalten Zugriff.</p>
 </main>
 
-<main id="studioApp" class="container">
-<div class="welcome">
-<div><div class="eyebrow">BROADCAST CONTROL CENTER</div><h1>DJ Studio</h1><p>Willkommen im ONLINEFM Moderatorenbereich.</p></div>
-<div class="badge">VERSION 1.2 · DJ CONSOLE</div>
-</div>
+<main id="studio" class="container">
+<h1>DJ Studio</h1>
+<p>Dein ONLINEFM Sendestudio</p>
 
 <div class="grid">
-<section class="card col-8">
-<div class="card-title"><span>Sendesteuerung</span><span class="eyebrow">LIVE CONTROL</span></div>
-<div class="status-card"><div><div class="eyebrow">SENDESTATUS</div><div class="big-status off" id="broadcastStatus">OFF AIR</div><p id="broadcastText">Der Sender ist momentan nicht live.</p></div>
-<div class="actions"><button class="btn primary" id="startBtn">▶ Sendung starten</button><button class="btn danger" id="stopBtn" disabled>■ Beenden</button></div></div>
-<div class="notice" id="broadcastNotice">Der Livestream ist noch nicht verbunden. Ein lokaler Test ist möglich, aber es wird noch kein Signal an Hörer übertragen.</div>
+
+<section class="card">
+<h2>Sendesteuerung</h2>
+<div class="status" id="broadcastStatus">OFF AIR</div>
+<p id="broadcastText">Du sendest momentan nicht.</p>
+<button class="btn primary" id="startBtn">▶ Sendung starten</button>
+<button class="btn danger" id="stopBtn" disabled>■ Sendung beenden</button>
+<div class="notice" id="serverNotice">PeerJS-Verbindung wird vorbereitet ...</div>
 </section>
 
-<section class="card col-4">
-<div class="card-title">Live-Statistik</div>
+<section class="card">
+<h2>Live-Statistik</h2>
 <div class="stats">
-<div class="stat"><small>Hörer aktuell</small><strong id="listeners">–</strong></div>
-<div class="stat"><small>Sendestatus</small><strong id="statStatus">OFF</strong></div>
-<div class="stat"><small>Verbindung</small><strong id="connection">–</strong></div>
+<div class="stat"><span class="small">Hörer</span><strong id="listeners">0</strong></div>
+<div class="stat"><span class="small">Status</span><strong id="statStatus">OFF AIR</strong></div>
+<div class="stat"><span class="small">Verbindung</span><strong id="connection">WARTEN</strong></div>
 </div>
-<p style="margin-top:13px">Echte Hörerzahlen erscheinen nach Einrichtung des Streaming-Servers.</p>
+<p>Die Hörerzahl zeigt die aktuell verbundenen Browser-Verbindungen.</p>
 </section>
 
-<section class="card col-6">
-<div class="card-title">🎙 Mikrofonsteuerung</div>
-<div class="field"><label>Mikrofon auswählen</label><select id="micSelect"><option value="">Mikrofon wird geladen ...</option></select></div>
-<div class="actions" style="margin-bottom:18px"><button class="btn primary" id="micBtn">Mikrofon aktivieren</button><button class="btn danger" id="muteBtn" disabled>Mute</button></div>
-<div class="eyebrow">MIKROFONPEGEL · LOKALER TEST</div><div class="meter"><div id="micMeter"></div></div>
-<div class="slider-row"><label>Mikrofon</label><input type="range" min="0" max="100" value="80" id="micVolume"><output id="micVolumeOut">80%</output></div>
-<p id="micInfo">Mikrofon noch nicht aktiviert.</p>
+<section class="card">
+<h2>🎙 Mikrofon</h2>
+<label>Mikrofon auswählen</label>
+<select id="micSelect"></select>
+<button class="btn primary" id="micBtn">Mikrofon aktivieren</button>
+<button class="btn" id="muteBtn" disabled>Mute</button>
+<div class="small">Mikrofonpegel</div>
+<div class="meter"><div id="micMeter"></div></div>
+<label>Mikrofonlautstärke <output id="micVolumeOut">80%</output></label>
+<input id="micVolume" type="range" min="0" max="100" value="80">
+<p id="micInfo">Mikrofon nicht aktiviert.</p>
 </section>
 
-<section class="card col-6">
-<div class="card-title">🎚 Audio-Mischpult</div>
-<div class="console">
-<div class="channel"><h3>🎙 MIKROFON</h3><div class="eyebrow">PEGEL</div><input type="range" min="0" max="100" value="80" id="mixMic"><output id="mixMicOut">80%</output></div>
-<div class="channel"><h3>♫ MUSIK</h3><div class="eyebrow">PEGEL</div><input type="range" min="0" max="100" value="65" id="mixMusic"><output id="mixMusicOut">65%</output></div>
-</div>
-<div class="slider-row" style="margin-top:20px"><label>Master</label><input type="range" min="0" max="100" value="75" id="master"><output id="masterOut">75%</output></div>
-<p>Die Regler werden später mit dem gemeinsamen Sendesignal verbunden.</p>
+<section class="card">
+<h2>🎚 Mischpult</h2>
+<label>Mikrofon <output id="mixMicOut">80%</output></label>
+<input id="mixMic" type="range" min="0" max="100" value="80">
+<label>Musik <output id="mixMusicOut">65%</output></label>
+<input id="mixMusic" type="range" min="0" max="100" value="65">
+<label>Master <output id="masterOut">75%</output></label>
+<input id="master" type="range" min="0" max="100" value="75">
 </section>
 
-<section class="card col-8">
-<div class="card-title"><span>♫ Musikbibliothek</span><span class="eyebrow">LOCAL PLAYER</span></div>
-<label class="upload" for="musicUpload"><strong>＋ Musikdateien hinzufügen</strong><small>MP3 · WAV · OGG · Dateien werden zunächst lokal geladen</small><input type="file" id="musicUpload" accept="audio/*" multiple></label>
-<div style="margin-top:20px" class="eyebrow">PLAYLIST</div><div id="playlist"><div class="empty">Noch keine Musik hinzugefügt.</div></div>
+<section class="card">
+<h2>♫ Musikbibliothek</h2>
+<label class="upload">
+<strong>＋ Musikdateien hinzufügen</strong>
+<p>MP3 · WAV · OGG</p>
+<input id="musicUpload" type="file" accept="audio/*" multiple>
+</label>
+<div id="playlist"><p>Noch keine Musik geladen.</p></div>
 </section>
 
-<section class="card col-4">
-<div class="card-title">Aktuelle Wiedergabe</div>
-<div class="track-icon" style="width:60px;height:60px;font-size:25px">♫</div>
-<h3 id="currentTitle" style="font-size:16px;margin:17px 0 5px">Kein Titel ausgewählt</h3>
-<p id="currentSub">Wähle einen Song aus deiner Bibliothek.</p>
-<div class="meter" style="margin:20px 0 10px"><div id="musicProgress" style="width:0%;background:var(--gold)"></div></div>
-<div class="actions" style="justify-content:center"><button class="btn" id="prevBtn">⏮</button><button class="btn primary" id="playBtn">▶</button><button class="btn" id="nextBtn">⏭</button></div>
-<div class="slider-row" style="margin-top:20px"><label>Lautstärke</label><input type="range" min="0" max="100" value="65" id="musicVolume"><output id="musicVolumeOut">65%</output></div>
+<section class="card">
+<h2>Aktuelle Wiedergabe</h2>
+<h3 id="currentTitle">Kein Titel ausgewählt</h3>
+<p id="currentSub">Lade Musik hoch.</p>
+<button class="btn" id="prevBtn">⏮</button>
+<button class="btn primary" id="playBtn">▶</button>
+<button class="btn" id="nextBtn">⏭</button>
 <audio id="audio" preload="metadata"></audio>
+<label>Musiklautstärke <output id="musicVolumeOut">65%</output></label>
+<input id="musicVolume" type="range" min="0" max="100" value="65">
 </section>
 
-<section class="card col-6">
-<div class="card-title">📡 Sendungsinformationen</div>
-<div class="field"><label>Sendungstitel</label><input type="text" id="showTitle" placeholder="z. B. ONLINEFM Abendshow"></div>
-<div class="field"><label>Moderator</label><input type="text" id="djName" placeholder="Dein DJ-Name"></div>
-<div class="field"><label>Beschreibung</label><input type="text" id="showDescription" placeholder="Was läuft heute?"></div>
-<p>Diese Informationen werden später an die Hörerseite übertragen.</p>
+<section class="card">
+<h2>📡 Sendungsinformationen</h2>
+<label>Sendungstitel</label>
+<input id="showTitle" type="text" placeholder="ONLINEFM Abendshow">
+<label>Moderator</label>
+<input id="djName" type="text" placeholder="Dein DJ-Name">
+<label>Beschreibung</label>
+<input id="showDescription" type="text" placeholder="Was läuft heute?">
+<p>Die Angaben werden an deine Hörer übertragen.</p>
 </section>
 
-<section class="card col-6">
-<div class="card-title">🔗 Hörerbereich</div><div class="eyebrow">ÖFFENTLICHER RADIO-LINK</div>
-<input type="text" readonly id="listenerLink"><button class="btn" id="copyLink" style="margin-top:12px">Link kopieren</button>
-<div class="notice">Hörer benötigen keinen Login. Die öffentliche Seite erhält später ausschließlich Hörrechte.</div>
+<section class="card">
+<h2>🔗 Dein öffentlicher Hörerlink</h2>
+<input id="listenerLink" type="text" readonly placeholder="Wird erstellt ...">
+<button class="btn primary" id="copyLink">Link kopieren</button>
+<p>Teile diesen Link mit deinen Hörern. Sie brauchen keinen Login.</p>
 </section>
 
-<section class="card col-12">
-<div class="card-title">Systemstatus</div>
+<section class="card full">
+<h2>Systemstatus</h2>
 <div class="stats">
-<div class="stat"><small>Website</small><strong style="color:var(--green)">ONLINE</strong></div>
-<div class="stat"><small>Audio-Server</small><strong id="audioServer">NICHT VERBUNDEN</strong></div>
-<div class="stat"><small>DJ-Zugriff</small><strong id="oauthStatus">PRÜFUNG LÄUFT</strong></div>
+<div class="stat"><span class="small">DJ-Freigabe</span><strong id="oauthStatus">PRÜFUNG</strong></div>
+<div class="stat"><span class="small">PeerJS</span><strong id="peerStatus">VERBINDET</strong></div>
+<div class="stat"><span class="small">Audio</span><strong id="audioStatus">BEREIT</strong></div>
 </div>
-<div class="notice">Die DJ-Freigabe wird anhand der Tabelle radio_djs in Supabase geprüft. Echte Sendefunktionen müssen zusätzlich serverseitig geschützt werden. Der Livestream benötigt weiterhin einen Audio-Server.</div>
+<div class="notice">
+Die Audioübertragung erfolgt direkt zwischen deinem Browser und den Hörer-Browsern. PeerJS vermittelt nur die Verbindung. Dein PC muss während der Sendung online bleiben.
+</div>
 </section>
+
 </div>
 </main>
 
-<footer id="studioFooter">ONLINEFM · YOUR RADIO. YOUR SOUND. · DJ STUDIO</footer>
+<footer id="footer">ONLINEFM · YOUR RADIO. YOUR SOUND.</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>
-/* SUPABASE */
 const SUPABASE_URL="https://iwqezmgfxnyiqsmmkcfk.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_jy-Gy3WgYP4gnAKYZs1WMw_pwakf52H";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
 const audio=$("audio");
 
-let songs=[],current=-1,micStream=null,audioContext=null,analyser=null,meterFrame=null,isLive=false,isMuted=false;
+let peer=null;
+let peerId=null;
+let micStream=null;
+let micSource=null;
+let audioContext=null;
+let analyser=null;
+let meterFrame=null;
+let musicSource=null;
+let micGain=null;
+let musicGain=null;
+let masterGain=null;
+let streamDestination=null;
+let mixedStream=null;
+let songs=[];
+let current=-1;
+let isLive=false;
+let isMuted=false;
+let listenerConnections=new Map();
+let activeCalls=new Map();
 
-/* SLIDER */
-function setSlider(id,out,callback){
-const slider=$(id),output=$(out);
-function update(){output.textContent=slider.value+"%";if(callback)callback(Number(slider.value));}
-slider.addEventListener("input",update);update();
+function setRange(id,out,fn){
+const el=$(id),o=$(out);
+const update=()=>{o.textContent=el.value+"%";if(fn)fn(Number(el.value)/100)};
+el.addEventListener("input",update);update();
 }
-setSlider("musicVolume","musicVolumeOut",v=>audio.volume=v/100);
-setSlider("micVolume","micVolumeOut");
-setSlider("mixMic","mixMicOut");
-setSlider("mixMusic","mixMusicOut");
-setSlider("master","masterOut");
+setRange("micVolume","micVolumeOut",v=>{if(micGain)micGain.gain.value=v});
+setRange("mixMic","mixMicOut",v=>{if(micGain)micGain.gain.value=v*Number($("micVolume").value)/100});
+setRange("mixMusic","mixMusicOut",v=>{if(musicGain)musicGain.gain.value=v*Number($("musicVolume").value)/100});
+setRange("master","masterOut",v=>{if(masterGain)masterGain.gain.value=v});
+setRange("musicVolume","musicVolumeOut",v=>{if(musicGain)musicGain.gain.value=v*Number($("mixMusic").value)/100});
 
-/* MIKROFON */
 async function loadMicrophones(){
-if(!navigator.mediaDevices?.enumerateDevices)return;
 try{
 const devices=await navigator.mediaDevices.enumerateDevices();
 const mics=devices.filter(d=>d.kind==="audioinput");
 $("micSelect").innerHTML="";
-mics.forEach((mic,i)=>{
-const option=document.createElement("option");
-option.value=mic.deviceId;option.textContent=mic.label||"Mikrofon "+(i+1);
-$("micSelect").appendChild(option);
+mics.forEach((m,i)=>{
+const o=document.createElement("option");
+o.value=m.deviceId;o.textContent=m.label||"Mikrofon "+(i+1);
+$("micSelect").appendChild(o);
 });
-if(!mics.length)$("micSelect").innerHTML="<option value=''>Kein Mikrofon gefunden</option>";
-}catch(e){$("micSelect").innerHTML="<option value=''>Geräteliste nicht verfügbar</option>";}
+if(!mics.length)$("micSelect").innerHTML="<option>Kein Mikrofon gefunden</option>";
+}catch(e){}
 }
 
 async function startMic(){
-if(!navigator.mediaDevices?.getUserMedia){alert("Mikrofonzugriff benötigt HTTPS oder localhost.");return;}
 try{
-stopMic();
 micStream=await navigator.mediaDevices.getUserMedia({audio:{
 deviceId:$("micSelect").value?{exact:$("micSelect").value}:undefined,
 echoCancellation:true,noiseSuppression:true
 }});
-audioContext=new AudioContext();
-const source=audioContext.createMediaStreamSource(micStream);
-analyser=audioContext.createAnalyser();analyser.fftSize=256;source.connect(analyser);
-$("micBtn").textContent="Mikrofon deaktivieren";$("muteBtn").disabled=false;
-$("micInfo").textContent="Mikrofon aktiv – lokaler Pegeltest.";
-$("micSelect").disabled=true;isMuted=false;$("muteBtn").textContent="Mute";
-updateMeter();loadMicrophones();
-}catch(e){alert("Mikrofon konnte nicht aktiviert werden: "+e.message);}
+if(!audioContext)audioContext=new AudioContext();
+micSource=audioContext.createMediaStreamSource(micStream);
+analyser=audioContext.createAnalyser();
+analyser.fftSize=256;
+micSource.connect(analyser);
+if(micGain)connectMicToMix();
+$("micBtn").textContent="Mikrofon deaktivieren";
+$("muteBtn").disabled=false;
+$("micSelect").disabled=true;
+$("micInfo").textContent="Mikrofon aktiv.";
+isMuted=false;
+$("muteBtn").textContent="Mute";
+updateMeter();
+loadMicrophones();
+}catch(e){alert("Mikrofonfehler: "+e.message);}
+}
+
+function connectMicToMix(){
+if(!micSource||!micGain)return;
+try{micSource.disconnect(micGain)}catch(e){}
+micSource.connect(micGain);
+}
+
+function stopMic(){
+if(micStream)micStream.getTracks().forEach(t=>t.stop());
+micStream=null;micSource=null;analyser=null;
+if(meterFrame)cancelAnimationFrame(meterFrame);
+$("micMeter").style.width="0";
+$("micBtn").textContent="Mikrofon aktivieren";
+$("muteBtn").disabled=true;
+$("micSelect").disabled=false;
+$("micInfo").textContent="Mikrofon nicht aktiviert.";
 }
 
 function updateMeter(){
@@ -229,215 +266,257 @@ if(!analyser)return;
 const data=new Uint8Array(analyser.frequencyBinCount);
 analyser.getByteFrequencyData(data);
 const avg=data.reduce((a,b)=>a+b,0)/data.length;
-const volume=Number($("micVolume").value)/100;
-$("micMeter").style.width=Math.min(100,avg*1.7*volume)+"%";
+$("micMeter").style.width=Math.min(100,avg*1.7*Number($("micVolume").value)/100)+"%";
 meterFrame=requestAnimationFrame(updateMeter);
 }
 
-function stopMic(){
-if(meterFrame)cancelAnimationFrame(meterFrame);
-if(micStream)micStream.getTracks().forEach(t=>t.stop());
-if(audioContext)audioContext.close();
-micStream=null;audioContext=null;analyser=null;
-$("micMeter").style.width="0%";$("micBtn").textContent="Mikrofon aktivieren";
-$("muteBtn").disabled=true;$("micSelect").disabled=false;
-$("micInfo").textContent="Mikrofon noch nicht aktiviert.";
-}
 $("micBtn").onclick=()=>micStream?stopMic():startMic();
 $("muteBtn").onclick=()=>{
 if(!micStream)return;
-isMuted=!isMuted;micStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);
+isMuted=!isMuted;
+micStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);
 $("muteBtn").textContent=isMuted?"Unmute":"Mute";
-$("micInfo").textContent=isMuted?"Mikrofon stummgeschaltet.":"Mikrofon aktiv – lokaler Pegeltest.";
 };
 
-/* MUSIKBIBLIOTHEK */
+function setupAudioGraph(){
+if(!audioContext)audioContext=new AudioContext();
+if(!musicSource){
+musicSource=audioContext.createMediaElementSource(audio);
+musicGain=audioContext.createGain();
+musicSource.connect(musicGain);
+musicGain.connect(audioContext.destination);
+}
+if(!micGain){
+micGain=audioContext.createGain();
+if(micSource)connectMicToMix();
+}
+if(!masterGain){
+masterGain=audioContext.createGain();
+streamDestination=audioContext.createMediaStreamDestination();
+micGain.connect(masterGain);
+musicGain.connect(masterGain);
+masterGain.connect(streamDestination);
+}
+micGain.gain.value=Number($("mixMic").value)/100*Number($("micVolume").value)/100;
+musicGain.gain.value=Number($("mixMusic").value)/100*Number($("musicVolume").value)/100;
+masterGain.gain.value=Number($("master").value)/100;
+mixedStream=streamDestination.stream;
+}
+
 $("musicUpload").onchange=e=>{
 [...e.target.files].forEach(file=>{
 if(file.type.startsWith("audio/"))songs.push({name:file.name,url:URL.createObjectURL(file)});
 });
-renderPlaylist();if(current===-1&&songs.length)selectSong(0);e.target.value="";
+renderPlaylist();
+if(current===-1&&songs.length)selectSong(0);
+e.target.value="";
 };
 
 function renderPlaylist(){
 const list=$("playlist");list.innerHTML="";
-if(!songs.length){list.innerHTML='<div class="empty">Noch keine Musik hinzugefügt.</div>';return;}
+if(!songs.length){list.textContent="Noch keine Musik geladen.";return;}
 songs.forEach((song,i)=>{
-const row=document.createElement("div");row.className="track"+(i===current?" active":"");
-const icon=document.createElement("div");icon.className="track-icon";icon.textContent="♫";
-const info=document.createElement("div");info.className="track-info";
-const title=document.createElement("strong");title.textContent=song.name;
-const sub=document.createElement("small");sub.textContent=i===current?"Ausgewählt":"Musikdatei";
-info.append(title,sub);
-const play=document.createElement("button");play.textContent="▶";play.title="Abspielen";play.onclick=()=>selectSong(i);
-const remove=document.createElement("button");remove.textContent="×";remove.title="Aus Playlist entfernen";
+const row=document.createElement("div");row.className="track";
+const name=document.createElement("span");name.textContent=song.name;
+const play=document.createElement("button");play.textContent="▶";play.onclick=()=>selectSong(i);
+const remove=document.createElement("button");remove.textContent="×";
 remove.onclick=()=>{
-if(i===current){audio.pause();audio.removeAttribute("src");current=-1;}
-else if(i<current)current--;
-URL.revokeObjectURL(song.url);songs.splice(i,1);renderPlaylist();updateCurrent();
+if(i===current){audio.pause();audio.removeAttribute("src");current=-1}
+URL.revokeObjectURL(song.url);
+songs.splice(i,1);
+if(i<current)current--;
+renderPlaylist();updateCurrent();
 };
-row.append(icon,info,play,remove);list.appendChild(row);
+row.append(name,play,remove);list.appendChild(row);
 });
 }
 
 function selectSong(i){
 if(i<0||i>=songs.length)return;
-current=i;audio.src=songs[i].url;audio.load();audio.play().catch(()=>{});
-renderPlaylist();updateCurrent();
+current=i;audio.src=songs[i].url;audio.load();
+audio.play().catch(()=>{});
+updateCurrent();renderPlaylist();
 }
 function updateCurrent(){
 $("currentTitle").textContent=current>=0?songs[current].name:"Kein Titel ausgewählt";
-$("currentSub").textContent=current>=0?"ONLINEFM Musikbibliothek":"Wähle einen Song aus deiner Bibliothek.";
+$("currentSub").textContent=current>=0?"ONLINEFM Musikbibliothek":"Lade Musik hoch.";
 }
 $("playBtn").onclick=()=>{
-if(current===-1){if(songs.length)selectSong(0);return;}
+if(current===-1){if(songs.length)selectSong(0);return}
 if(audio.paused)audio.play();else audio.pause();
 };
-$("nextBtn").onclick=()=>{if(songs.length)selectSong((current+1)%songs.length);};
-$("prevBtn").onclick=()=>{if(songs.length)selectSong((current-1+songs.length)%songs.length);};
-audio.onended=()=>{if(current<songs.length-1)selectSong(current+1);else audio.currentTime=0;};
+$("nextBtn").onclick=()=>{if(songs.length)selectSong((current+1)%songs.length)};
+$("prevBtn").onclick=()=>{if(songs.length)selectSong((current-1+songs.length)%songs.length)};
+audio.onended=()=>{if(current<songs.length-1)selectSong(current+1);else audio.currentTime=0};
 audio.onplay=()=>$("playBtn").textContent="Ⅱ";
 audio.onpause=()=>$("playBtn").textContent="▶";
-audio.ontimeupdate=()=>{
-const percent=audio.duration?audio.currentTime/audio.duration*100:0;
-$("musicProgress").style.width=percent+"%";
-};
 
-/* LOKALER TEST – KEIN ÖFFENTLICHER LIVESTREAM */
-$("startBtn").onclick=()=>{
-if(!micStream){alert("Bitte aktiviere zuerst dein Mikrofon.");return;}
-if(!songs.length){alert("Bitte lade zuerst eine Musikdatei hoch.");return;}
-isLive=true;$("broadcastStatus").textContent="LOCAL TEST";
-$("broadcastStatus").className="big-status on";
-$("broadcastText").textContent="Lokaler Testbetrieb – nicht öffentlich übertragen.";
-$("broadcastNotice").textContent="Die lokale Prüfung läuft. Es wird noch kein Signal an Hörer übertragen.";
-$("startBtn").disabled=true;$("stopBtn").disabled=false;$("statStatus").textContent="TEST";
+function metadata(){
+return{
+type:"metadata",
+title:$("showTitle").value||"ONLINEFM",
+djName:$("djName").value||"ONLINEFM DJ",
+description:$("showDescription").value||""
 };
-$("stopBtn").onclick=()=>{
-isLive=false;$("broadcastStatus").textContent="OFF AIR";
-$("broadcastStatus").className="big-status off";
-$("broadcastText").textContent="Der lokale Testbetrieb wurde beendet.";
-$("broadcastNotice").textContent="Kein Audio wird an Hörer übertragen.";
-$("startBtn").disabled=false;$("stopBtn").disabled=true;$("statStatus").textContent="OFF";
-};
+}
+function sendMetadata(){
+for(const conn of listenerConnections.values()){
+if(conn.open)conn.send(metadata());
+}
+}
+["showTitle","djName","showDescription"].forEach(id=>$(id).addEventListener("input",sendMetadata));
 
-/* GITHUB-LOGIN UND DJ-WHITELIST */
-let accessCheckNumber=0;
-
-function showAccessGate(state,title,message){
-$("studioApp").style.display="none";
-$("studioFooter").style.display="none";
-$("accessGate").style.display="block";
-$("accessState").textContent=state;
-$("accessTitle").textContent=title;
-$("accessMessage").textContent=message;
+function updateListenerCount(){
+$("listeners").textContent=listenerConnections.size;
+}
+function callListener(conn){
+if(!isLive||!mixedStream||!conn.open)return;
+if(activeCalls.has(conn.peer))return;
+const call=peer.call(conn.peer,mixedStream,{metadata:{type:"onlinefm-audio"}});
+if(!call)return;
+activeCalls.set(conn.peer,call);
+call.on("close",()=>activeCalls.delete(conn.peer));
+call.on("error",()=>activeCalls.delete(conn.peer));
 }
 
+function initPeer(){
+if(peer)return;
+if(typeof Peer==="undefined"){
+$("peerStatus").textContent="FEHLER";
+$("serverNotice").textContent="PeerJS konnte nicht geladen werden.";
+return;
+}
+peer=new Peer();
+peer.on("open",id=>{
+peerId=id;
+$("peerStatus").textContent="VERBUNDEN";
+$("connection").textContent="BEREIT";
+const url=new URL("listen.html",window.location.href);
+url.searchParams.set("dj",id);
+$("listenerLink").value=url.toString();
+$("serverNotice").textContent="ONLINEFM ist verbunden. Dein Hörerlink ist bereit.";
+});
+peer.on("connection",conn=>{
+conn.on("open",()=>{
+listenerConnections.set(conn.peer,conn);
+updateListenerCount();
+conn.send(metadata());
+if(isLive)callListener(conn);
+});
+conn.on("data",data=>{
+if(data&&data.type==="listen")callListener(conn);
+});
+conn.on("close",()=>{
+listenerConnections.delete(conn.peer);
+const c=activeCalls.get(conn.peer);
+if(c)c.close();
+activeCalls.delete(conn.peer);
+updateListenerCount();
+});
+});
+peer.on("error",err=>{
+$("peerStatus").textContent="FEHLER";
+$("serverNotice").textContent="PeerJS: "+err.message;
+});
+peer.on("disconnected",()=>{
+$("peerStatus").textContent="GETRENNT";
+});
+}
+
+$("startBtn").onclick=async()=>{
+if(!peerId){alert("Die PeerJS-Verbindung ist noch nicht bereit.");return}
+if(!micStream){alert("Bitte aktiviere zuerst dein Mikrofon.");return}
+if(current===-1){alert("Bitte lade Musik hoch und wähle einen Titel.");return}
+try{
+setupAudioGraph();
+await audioContext.resume();
+if(audio.paused)await audio.play();
+isLive=true;
+$("broadcastStatus").textContent="ON AIR";
+$("broadcastStatus").className="status live";
+$("broadcastText").textContent="Du sendest live an deine Hörer.";
+$("statStatus").textContent="LIVE";
+$("audioStatus").textContent="SENDEN";
+$("startBtn").disabled=true;
+$("stopBtn").disabled=false;
+$("serverNotice").textContent="ONLINEFM ist live. Teile deinen Hörerlink!";
+sendMetadata();
+for(const conn of listenerConnections.values())callListener(conn);
+}catch(e){alert("Sendestart fehlgeschlagen: "+e.message)}
+};
+
+$("stopBtn").onclick=stopBroadcast;
+function stopBroadcast(){
+isLive=false;
+for(const call of activeCalls.values())call.close();
+activeCalls.clear();
+$("broadcastStatus").textContent="OFF AIR";
+$("broadcastStatus").className="status";
+$("broadcastText").textContent="Du sendest momentan nicht.";
+$("statStatus").textContent="OFF AIR";
+$("audioStatus").textContent="BEREIT";
+$("startBtn").disabled=false;
+$("stopBtn").disabled=true;
+$("serverNotice").textContent="Die Sendung wurde beendet.";
+}
+
+$("copyLink").onclick=async()=>{
+if(!$("listenerLink").value)return;
+try{await navigator.clipboard.writeText($("listenerLink").value);alert("Hörerlink kopiert!")}
+catch(e){$("listenerLink").select();alert("Bitte den Link kopieren.")}
+};
+
+/* SUPABASE DJ-ZUGRIFF */
 async function refreshAccess(){
-const checkNumber=++accessCheckNumber;
-const btn=$("loginBtn");
-
-showAccessGate("ZUGRIFF WIRD GEPRÜFT","ONLINEFM DJ Studio","Deine Anmeldung und DJ-Berechtigung werden überprüft.");
-
-const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
-if(checkNumber!==accessCheckNumber)return;
-
-if(sessionError){
-btn.textContent="Erneut versuchen";
-$("headerStatus").textContent="Verbindung fehlgeschlagen";
-$("headerDot").style.background="var(--red)";
-showAccessGate("VERBINDUNGSFEHLER","Anmeldung konnte nicht geprüft werden",sessionError.message);
-return;
-}
-
-const session=sessionData.session;
-if(!session){
-btn.textContent="Mit GitHub anmelden";
+$("studio").style.display="none";
+$("footer").style.display="none";
+$("gate").style.display="block";
+const {data,error}=await supabaseClient.auth.getSession();
+if(error){$("gateMessage").textContent=error.message;return}
+if(!data.session){
+$("loginBtn").textContent="Mit GitHub anmelden";
 $("headerStatus").textContent="Nicht angemeldet";
-$("oauthStatus").textContent="ABGEMELDET";
-$("headerDot").style.background="var(--red)";
-showAccessGate("ANMELDUNG ERFORDERLICH","Willkommen bei ONLINEFM","Melde dich mit dem freigegebenen GitHub-Konto an, um das DJ Studio zu öffnen.");
+$("gateTitle").textContent="Willkommen bei ONLINEFM";
+$("gateMessage").textContent="Melde dich mit deinem freigeschalteten GitHub-Konto an.";
 return;
 }
-
-btn.textContent="Abmelden";
-const username=session.user.user_metadata?.user_name||
-session.user.user_metadata?.preferred_username||
-session.user.email||"angemeldet";
-
-$("headerStatus").textContent="DJ-Berechtigung wird geprüft …";
-$("headerDot").style.background="var(--gold)";
-
-/* Nur den eigenen Whitelist-Eintrag abfragen */
-const {data:djRecord,error:djError}=await supabaseClient
-.from("radio_djs")
-.select("user_id")
-.eq("user_id",session.user.id)
-.maybeSingle();
-
-if(checkNumber!==accessCheckNumber)return;
-
+$("loginBtn").textContent="Abmelden";
+$("headerStatus").textContent="DJ wird geprüft";
+const {data:dj,error:djError}=await supabaseClient.from("radio_djs").select("user_id").eq("user_id",data.session.user.id).maybeSingle();
 if(djError){
-$("oauthStatus").textContent="PRÜFUNG FEHLGESCHLAGEN";
-$("headerStatus").textContent="DJ-Berechtigung nicht prüfbar";
-$("headerDot").style.background="var(--red)";
-showAccessGate("BERECHTIGUNG NICHT PRÜFBAR","Zugriff vorübergehend gesperrt",
-"Die DJ-Freigabe konnte nicht geladen werden. Prüfe die SELECT-Policy der Tabelle radio_djs. Fehler: "+djError.message);
+$("gateTitle").textContent="Berechtigung nicht prüfbar";
+$("gateMessage").textContent=djError.message;
 return;
 }
-
-if(!djRecord){
-$("oauthStatus").textContent="KEIN DJ-ZUGRIFF";
-$("headerStatus").textContent="Nicht als DJ freigeschaltet";
-$("headerDot").style.background="var(--red)";
-showAccessGate("ZUGRIFF VERWEIGERT","Du bist nicht als DJ freigeschaltet",
-"Das GitHub-Konto „"+username+"“ ist angemeldet, besitzt aber keine Freigabe für das ONLINEFM DJ Studio.");
+if(!dj){
+$("gateTitle").textContent="Zugriff verweigert";
+$("gateMessage").textContent="Dieses Konto ist nicht als DJ freigeschaltet.";
 return;
 }
-
-$("oauthStatus").textContent="DJ FREIGESCHALTET";
-$("headerStatus").textContent="ONLINEFM DJ: "+username;
-$("headerDot").style.background="var(--green)";
-$("accessGate").style.display="none";
-$("studioApp").style.display="block";
-$("studioFooter").style.display="block";
+$("gate").style.display="none";
+$("studio").style.display="block";
+$("footer").style.display="block";
+$("oauthStatus").textContent="FREIGESCHALTET";
+initPeer();
+loadMicrophones();
 }
 
 $("loginBtn").onclick=async()=>{
-const {data,error:sessionError}=await supabaseClient.auth.getSession();
-if(sessionError){alert("Sitzung konnte nicht geprüft werden: "+sessionError.message);return;}
-
+const {data}=await supabaseClient.auth.getSession();
 if(data.session){
-const {error}=await supabaseClient.auth.signOut();
-if(error){alert("Abmelden fehlgeschlagen: "+error.message);return;}
-await refreshAccess();return;
-}
-
+await supabaseClient.auth.signOut();
+location.reload();
+}else{
 const {error}=await supabaseClient.auth.signInWithOAuth({
 provider:"github",
-options:{redirectTo:window.location.origin+window.location.pathname}
+options:{redirectTo:location.href.split("?")[0]}
 });
-if(error)alert("GitHub-Anmeldung fehlgeschlagen: "+error.message);
+if(error)alert(error.message);
+}
 };
-
-/* Auth-Events außerhalb des Supabase-Callbacks prüfen */
-supabaseClient.auth.onAuthStateChange(()=>{
-window.setTimeout(()=>refreshAccess(),0);
-});
+supabaseClient.auth.onAuthStateChange(()=>setTimeout(refreshAccess,0));
 refreshAccess();
-
-/* HÖRERLINK */
-const listenerURL=window.location.origin+
-window.location.pathname.replace(/\/[^/]*$/,"/listen.html");
-$("listenerLink").value=listenerURL;
-$("copyLink").onclick=async()=>{
-try{await navigator.clipboard.writeText(listenerURL);alert("Hörerlink kopiert!");}
-catch(e){$("listenerLink").select();alert("Bitte den markierten Link kopieren.");}
-};
-
-/* START */
 navigator.mediaDevices?.addEventListener?.("devicechange",loadMicrophones);
-loadMicrophones();
 </script>
 </body>
 </html>
