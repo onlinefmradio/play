@@ -2,197 +2,379 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ONLINEFM – Live Radio</title>
-<style>
-:root{--bg:#101113;--panel:#191b1f;--gold:#d8b45d;--text:#f5f5f5;--muted:#92959d;--green:#40d69a;--red:#ff626b;--border:#303238}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
-header{padding:22px 6%;border-bottom:1px solid var(--border);background:#151619}
-.logo{font-size:25px;font-weight:900;letter-spacing:2px}.logo span{color:var(--gold)}
-main{width:min(650px,92%);margin:65px auto;flex:1}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:17px;padding:30px;text-align:center}
-.eyebrow{font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:13px}
-h1{font-size:30px;margin:0 0 10px}
-h2{font-size:18px;margin:0 0 10px}
-p{color:var(--muted);font-size:13px;line-height:1.6}
-.live{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid var(--border);border-radius:20px;font-size:11px;margin-bottom:25px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--red)}
-.dot.on{background:var(--green)}
-button{border:0;border-radius:9px;padding:14px 23px;background:var(--gold);color:#171717;font-size:13px;font-weight:800;cursor:pointer;margin:8px}
-button:disabled{opacity:.4;cursor:not-allowed}
-.info{background:#202329;padding:15px;border-radius:10px;margin-top:20px;text-align:left}
-.info span{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}
-.info strong{font-size:14px;overflow-wrap:anywhere}
-.volume{margin-top:25px;text-align:left}
-.volume label{font-size:11px;color:var(--muted)}
-input[type=range]{width:100%;accent-color:var(--gold);margin-top:12px}
-footer{text-align:center;padding:25px;color:#62656d;font-size:10px}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101010">
+  <title>ONLINEFM – Live Player</title>
+
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #101010;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+
+    .player {
+      width: 100%;
+      max-width: 440px;
+      padding: 32px 26px;
+      border: 1px solid #333;
+      border-radius: 22px;
+      background: #191919;
+      text-align: center;
+      box-shadow: 0 15px 50px #0008;
+    }
+
+    .logo {
+      color: #d7ad55;
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 3px;
+    }
+
+    .subtitle {
+      margin-top: 7px;
+      color: #999;
+      font-size: 12px;
+      letter-spacing: 3px;
+    }
+
+    .live {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 28px 0 20px;
+      padding: 9px 15px;
+      border: 1px solid #444;
+      border-radius: 30px;
+      color: #aaa;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #777;
+    }
+
+    .dot.active {
+      background: #20d879;
+      box-shadow: 0 0 10px #20d879;
+    }
+
+    h1 {
+      margin: 8px 0;
+      font-size: 25px;
+    }
+
+    .description {
+      min-height: 20px;
+      margin: 10px 0 25px;
+      color: #999;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      background: #d7ad55;
+      color: #111;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #edc875;
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .volume-area {
+      margin-top: 28px;
+      text-align: left;
+    }
+
+    .volume-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      color: #aaa;
+      font-size: 13px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #d7ad55;
+      cursor: pointer;
+    }
+
+    .status {
+      margin-top: 22px;
+      color: #888;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .listeners {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid #333;
+      color: #888;
+      font-size: 13px;
+    }
+
+    .footer {
+      margin-top: 28px;
+      color: #666;
+      font-size: 11px;
+      letter-spacing: 2px;
+    }
+
+    audio {
+      display: none;
+    }
+  </style>
 </head>
+
 <body>
-<header><div class="logo">ONLINE<span>FM</span></div></header>
+  <main class="player">
+    <div class="logo">ONLINEFM</div>
+    <div class="subtitle">YOUR MUSIC. YOUR RADIO.</div>
 
-<main>
-<section class="card">
-<div class="eyebrow">YOUR RADIO · YOUR SOUND</div>
-<div class="live"><span class="dot" id="liveDot"></span><span id="liveStatus">VERBINDUNG WIRD HERGESTELLT</span></div>
+    <div class="live">
+      <span class="dot" id="liveDot"></span>
+      <span id="liveText">VERBINDE...</span>
+    </div>
 
-<h1 id="showTitle">ONLINEFM</h1>
-<h2 id="djName">Live Radio</h2>
-<p id="description">Verbinde dich mit dem ONLINEFM Livestream.</p>
+    <h1 id="showTitle">ONLINEFM Live</h1>
+    <div class="description" id="showDescription">
+      Verbindung zum Radiosender wird hergestellt.
+    </div>
 
-<div class="info">
-<span>MODERATOR</span>
-<strong id="djInfo">Warte auf Informationen ...</strong>
-</div>
+    <button id="playButton" disabled>
+      Jetzt zuhören
+    </button>
 
-<div class="info">
-<span>VERBINDUNG</span>
-<strong id="connectionInfo">Wird hergestellt ...</strong>
-</div>
+    <div class="volume-area">
+      <div class="volume-label">
+        <span>Lautstärke</span>
+        <span id="volumeValue">80%</span>
+      </div>
+      <input id="volume" type="range" min="0" max="100" value="80">
+    </div>
 
-<button id="listenBtn" disabled>▶ Jetzt zuhören</button>
-<button id="stopBtn" disabled style="background:#303238;color:white">■ Wiedergabe stoppen</button>
+    <div class="status" id="status">
+      Verbinde mit ONLINEFM...
+    </div>
 
-<audio id="player" autoplay playsinline></audio>
+    <div class="listeners">
+      <span id="djName">DJ: Wird geladen...</span>
+    </div>
 
-<div class="volume">
-<label for="volume">LAUTSTÄRKE</label>
-<input id="volume" type="range" min="0" max="100" value="80">
-</div>
+    <div class="footer">POWERED BY ONLINEFM</div>
 
-<p id="message">Bitte warte, bis die Verbindung zum DJ hergestellt wurde.</p>
-</section>
-</main>
+    <audio id="audio" autoplay playsinline></audio>
+  </main>
 
-<footer>ONLINEFM · LIVE RADIO · KEIN LOGIN ERFORDERLICH</footer>
+  <script>
+    const $ = id => document.getElementById(id);
 
-<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
-<script>
-const $=id=>document.getElementById(id);
-const params=new URLSearchParams(location.search);
-const djPeerId=params.get("dj");
-const player=$("player");
+    const audio = $("audio");
+    const playButton = $("playButton");
+    const statusText = $("status");
+    const liveText = $("liveText");
+    const liveDot = $("liveDot");
 
-let peer=null;
-let connection=null;
-let incomingCall=null;
-let remoteStream=null;
-let userStarted=false;
+    const params = new URLSearchParams(window.location.search);
+    const djPeerId = params.get("dj");
 
-$("volume").oninput=()=>{
-player.volume=Number($("volume").value)/100;
-};
-player.volume=.8;
+    let peer = null;
+    let connection = null;
+    let currentCall = null;
+    let streamReady = false;
 
-function status(text,live=false){
-$("liveStatus").textContent=text;
-$("liveDot").className=live?"dot on":"dot";
-}
+    function setStatus(message) {
+      statusText.textContent = message;
+    }
 
-function showError(text){
-status("NICHT VERBUNDEN");
-$("connectionInfo").textContent="Verbindung fehlgeschlagen";
-$("message").textContent=text;
-$("listenBtn").disabled=true;
-}
+    function setLive(isLive) {
+      liveText.textContent = isLive ? "LIVE ON AIR" : "NICHT LIVE";
+      liveDot.classList.toggle("active", isLive);
+    }
 
-if(!djPeerId){
-showError("Der Hörerlink enthält keine DJ-Verbindungs-ID. Bitte verwende den aktuellen Link aus dem ONLINEFM DJ Studio.");
-}else if(typeof Peer==="undefined"){
-showError("PeerJS konnte nicht geladen werden. Bitte lade die Seite neu.");
-}else{
-connectToDJ();
-}
+    function updateMetadata(data) {
+      if (!data) return;
 
-function connectToDJ(){
-peer=new Peer();
+      if (data.title) {
+        $("showTitle").textContent = data.title;
+      }
 
-peer.on("open",()=>{
-status("DJ WIRD GESUCHT");
-$("connectionInfo").textContent="Verbindung zum DJ wird aufgebaut ...";
+      if (data.description !== undefined) {
+        $("showDescription").textContent = data.description;
+      }
 
-connection=peer.connect(djPeerId,{reliable:true});
+      if (data.dj) {
+        $("djName").textContent = "DJ: " + data.dj;
+      }
 
-connection.on("open",()=>{
-connection.send({type:"listen"});
-$("connectionInfo").textContent="Mit DJ verbunden";
-$("message").textContent="Warte auf den Beginn der Sendung ...";
-});
+      if (data.live !== undefined) {
+        setLive(Boolean(data.live));
+      }
+    }
 
-connection.on("data",data=>{
-if(!data||typeof data!=="object")return;
-if(data.type==="metadata"){
-$("showTitle").textContent=data.title||"ONLINEFM";
-$("djName").textContent=data.djName||"ONLINEFM DJ";
-$("djInfo").textContent=data.djName||"ONLINEFM DJ";
-$("description").textContent=data.description||"Live bei ONLINEFM";
-}
-});
+    if (!djPeerId) {
+      setLive(false);
+      $("showTitle").textContent = "Sender nicht gefunden";
+      $("showDescription").textContent =
+        "Dieser Link enthält keine gültige Sender-ID.";
+      setStatus("Bitte verwende den aktuellen ONLINEFM-Live-Link.");
+      playButton.disabled = true;
+    } else if (typeof Peer === "undefined") {
+      setLive(false);
+      setStatus("PeerJS konnte nicht geladen werden. Bitte Seite neu laden.");
+      playButton.disabled = true;
+    } else {
+      connectToDJ();
+    }
 
-connection.on("close",()=>{
-status("DJ GETRENNT");
-$("connectionInfo").textContent="Verbindung beendet";
-$("message").textContent="Die Verbindung zum DJ wurde getrennt.";
-});
+    function connectToDJ() {
+      setStatus("Verbindung wird aufgebaut...");
+      peer = new Peer();
 
-peer.on("call",call=>{
-incomingCall=call;
-call.answer();
+      // Wichtig: Den Audio-Handler vor dem Verbindungsaufbau registrieren.
+      peer.on("call", call => {
+        currentCall = call;
+        call.answer();
 
-call.on("stream",stream=>{
-remoteStream=stream;
-player.srcObject=stream;
-status("ONLINE",true);
-$("connectionInfo").textContent="Live-Audio verbunden";
-$("listenBtn").disabled=false;
-$("message").textContent="ONLINEFM ist live. Drücke auf Jetzt zuhören.";
+        call.on("stream", stream => {
+          audio.srcObject = stream;
+          streamReady = true;
 
-if(userStarted){
-player.play().catch(()=>{});
-}
-});
+          playButton.disabled = false;
+          playButton.textContent = "Jetzt zuhören";
 
-call.on("close",()=>{
-remoteStream=null;
-player.srcObject=null;
-status("SENDUNG BEENDET");
-$("message").textContent="Die Sendung wurde beendet.";
-$("listenBtn").disabled=true;
-});
-});
+          setStatus("Audioverbindung hergestellt. Du kannst jetzt zuhören.");
+        });
 
-peer.on("error",err=>{
-showError("PeerJS-Fehler: "+err.message);
-});
-});
-}
+        call.on("close", () => {
+          streamReady = false;
+          audio.srcObject = null;
+          playButton.disabled = true;
+          setStatus("Die Sendung wurde beendet.");
+          setLive(false);
+        });
 
-$("listenBtn").onclick=async()=>{
-if(!remoteStream)return;
-userStarted=true;
-try{
-await player.play();
-status("DU HÖRST ONLINEFM",true);
-$("message").textContent="Viel Spaß beim Zuhören!";
-$("stopBtn").disabled=false;
-}catch(e){
-$("message").textContent="Wiedergabe konnte nicht gestartet werden: "+e.message;
-}
-};
+        call.on("error", error => {
+          console.error("Audiofehler:", error);
+          setStatus("Fehler bei der Audioverbindung.");
+        });
+      });
 
-$("stopBtn").onclick=()=>{
-userStarted=false;
-player.pause();
-$("message").textContent="Wiedergabe pausiert. Du kannst jederzeit wieder zuhören.";
-};
+      peer.on("open", () => {
+        connection = peer.connect(djPeerId, {
+          reliable: true
+        });
 
-window.addEventListener("beforeunload",()=>{
-if(connection)connection.close();
-if(peer)peer.destroy();
-});
-</script>
+        connection.on("open", () => {
+          setStatus("Mit dem DJ verbunden. Warte auf die Sendung...");
+          connection.send({
+            type: "listen"
+          });
+        });
+
+        connection.on("data", data => {
+          if (data.type === "metadata") {
+            updateMetadata(data);
+          }
+
+          if (data.type === "live") {
+            setLive(Boolean(data.value));
+            if (!data.value) {
+              setStatus("Der DJ ist momentan nicht live.");
+            }
+          }
+        });
+
+        connection.on("close", () => {
+          setLive(false);
+          setStatus("Verbindung zum DJ wurde getrennt.");
+          playButton.disabled = true;
+        });
+
+        connection.on("error", error => {
+          console.error("Verbindungsfehler:", error);
+          setStatus("Verbindung zum DJ fehlgeschlagen.");
+        });
+      });
+
+      peer.on("error", error => {
+        console.error("PeerJS-Fehler:", error);
+        setLive(false);
+
+        if (error.type === "peer-unavailable") {
+          setStatus("Der Radiosender ist momentan nicht erreichbar.");
+        } else {
+          setStatus("Verbindungsfehler: " + error.type);
+        }
+      });
+
+      peer.on("disconnected", () => {
+        setStatus("Verbindung zum Verbindungsserver unterbrochen.");
+      });
+    }
+
+    playButton.addEventListener("click", async () => {
+      if (!streamReady) {
+        setStatus("Noch kein Audiosignal vom DJ vorhanden.");
+        return;
+      }
+
+      try {
+        await audio.play();
+        playButton.textContent = "Du hörst ONLINEFM";
+        setStatus("Du hörst jetzt ONLINEFM live.");
+      } catch (error) {
+        console.error("Wiedergabefehler:", error);
+        setStatus("Wiedergabe nicht möglich. Bitte erneut klicken.");
+      }
+    });
+
+    $("volume").addEventListener("input", event => {
+      const value = Number(event.target.value);
+      audio.volume = value / 100;
+      $("volumeValue").textContent = value + "%";
+    });
+
+    audio.volume = 0.8;
+
+    window.addEventListener("beforeunload", () => {
+      if (currentCall) currentCall.close();
+      if (connection) connection.close();
+      if (peer) peer.destroy();
+    });
+  </script>
 </body>
 </html>
