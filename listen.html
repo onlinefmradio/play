@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -7,117 +8,49 @@
 <style>
 *{box-sizing:border-box}
 body{
-  margin:0;
-  min-height:100vh;
-  font-family:Arial,sans-serif;
-  background:#101114;
-  color:#fff;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  padding:24px;
+  margin:0;min-height:100vh;font-family:Arial,sans-serif;
+  background:#101114;color:white;display:flex;
+  justify-content:center;align-items:center;padding:24px
 }
 .player{
-  width:100%;
-  max-width:540px;
-  background:#1b1d22;
-  border:1px solid #34363c;
-  border-radius:24px;
-  padding:34px;
-  text-align:center;
-  box-shadow:0 20px 70px #0008;
+  width:100%;max-width:540px;background:#1b1d22;
+  border:1px solid #34363c;border-radius:24px;
+  padding:34px;text-align:center;box-shadow:0 20px 70px #0008
 }
-.logo{
-  font-size:38px;
-  font-weight:900;
-  letter-spacing:3px;
-  color:#e7bd65;
-}
-.subtitle{
-  color:#a5a5a5;
-  margin-top:8px;
-  font-size:13px;
-  letter-spacing:2px;
-}
+.logo{font-size:38px;font-weight:900;letter-spacing:3px;color:#e7bd65}
+.subtitle{color:#aaa;margin-top:8px;font-size:13px;letter-spacing:2px}
 .status{
-  display:inline-flex;
-  align-items:center;
-  gap:9px;
-  margin:30px 0;
-  padding:9px 16px;
-  border-radius:30px;
-  background:#292b30;
-  color:#aaa;
-  font-size:13px;
+  display:inline-flex;align-items:center;gap:9px;margin:30px 0;
+  padding:9px 16px;border-radius:30px;background:#292b30;color:#aaa
 }
-.dot{
-  width:9px;height:9px;border-radius:50%;
-  background:#777;
-}
+.dot{width:9px;height:9px;border-radius:50%;background:#777}
 .status.live{color:#ff7777}
-.status.live .dot{
-  background:#ff4242;
-  box-shadow:0 0 12px #ff4242;
-}
+.status.live .dot{background:#ff4242;box-shadow:0 0 12px #ff4242}
 .artwork{
-  width:190px;height:190px;
-  margin:0 auto 28px;
-  border-radius:22px;
+  width:190px;height:190px;margin:0 auto 28px;border-radius:22px;
   background:linear-gradient(145deg,#292b31,#111216);
-  border:1px solid #444;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:70px;
+  border:1px solid #444;display:flex;align-items:center;
+  justify-content:center;font-size:70px
 }
 h1{font-size:25px;margin:0 0 9px}
 .artist{color:#aaa;font-size:15px}
-.show{
-  margin-top:25px;
-  padding:17px;
-  border-radius:14px;
-  background:#24262c;
-}
+.show{margin-top:25px;padding:17px;border-radius:14px;background:#24262c}
 .show small{color:#999}
-.show strong{display:block;margin-top:7px;font-size:16px}
-.controls{
-  display:flex;
-  justify-content:center;
-  margin:28px 0;
-}
+.show strong{display:block;margin:7px 0;font-size:16px}
+.controls{display:flex;justify-content:center;margin:28px 0}
 button{
-  border:0;
-  border-radius:50%;
-  width:68px;height:68px;
-  background:#e7bd65;
-  color:#171717;
-  font-size:25px;
-  cursor:pointer;
-  transition:.2s;
+  border:0;border-radius:50%;width:68px;height:68px;
+  background:#e7bd65;color:#171717;font-size:25px;cursor:pointer
 }
-button:hover{transform:scale(1.06)}
 button:disabled{opacity:.5;cursor:not-allowed}
-.volume{
-  display:flex;
-  align-items:center;
-  gap:14px;
-  color:#aaa;
-}
+.volume{display:flex;align-items:center;gap:14px;color:#aaa}
 input{width:100%;accent-color:#e7bd65}
-.listeners{
-  color:#999;
-  font-size:13px;
-  margin-top:25px;
-}
-footer{
-  color:#666;
-  font-size:12px;
-  margin-top:32px;
-}
+.listeners{color:#999;font-size:13px;margin-top:25px}
+.note{margin-top:20px;color:#a7a7a7;font-size:12px;line-height:1.6}
+footer{color:#666;font-size:12px;margin-top:32px}
 </style>
 </head>
 <body>
-
 <main class="player">
   <div class="logo">ONLINEFM</div>
   <div class="subtitle">YOUR RADIO. YOUR SOUND.</div>
@@ -152,26 +85,30 @@ footer{
     <span id="listenerCount">0</span> Hörer gerade dabei
   </div>
 
+  <div class="note" id="connectionInfo">
+    ONLINEFM wartet auf die Verbindung zum Streaming-Server.
+  </div>
+
   <footer>© 2026 ONLINEFM · LIVE RADIO</footer>
 </main>
 
 <script>
-const status = document.getElementById("status");
-const statusText = document.getElementById("statusText");
-const playButton = document.getElementById("playButton");
-const volume = document.getElementById("volume");
+/*
+  Öffentliche Hörerseite.
+  Kein Login und kein Mikrofonzugriff.
+  Die echte Audioverbindung wird über LiveKit ergänzt.
+*/
 
-// Später wird hier die echte ONLINEFM-Live-Verbindung eingebunden.
-// Bis dahin bleibt der Player bewusst deaktiviert.
+const volume = document.getElementById("volume");
+const playButton = document.getElementById("playButton");
 
 volume.addEventListener("input", () => {
-  // Lautstärke wird nach Verbindung mit dem Livestream angewendet.
+  // Wird mit dem LiveKit-Audioplayer verbunden.
 });
 
 playButton.addEventListener("click", () => {
-  // Wiedergabe wird nach Einrichtung des Livestreams aktiviert.
+  // Wird mit dem LiveKit-Audioplayer verbunden.
 });
-
 </script>
 </body>
 </html>
