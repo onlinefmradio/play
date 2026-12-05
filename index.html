@@ -244,9 +244,7 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
 <script>
 "use strict";
 
-/* --------------------------------------------------
-   SUPABASE
--------------------------------------------------- */
+/* SUPABASE */
 
 const SUPABASE_URL="https://iwqezmgfxnyiqsmmkcfk.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_jy-Gy3WgYP4gnAKYZs1WMw_pwakf52H";
@@ -259,16 +257,38 @@ const supabaseClient=window.supabase.createClient(
 const $=id=>document.getElementById(id);
 const audio=$("audio");
 
-/* --------------------------------------------------
-   INDEXEDDB – DAUERHAFTE SPEICHERUNG
--------------------------------------------------- */
+/* STUDIO-ZUSTAND */
+
+let db=null;
+let dbReady=false;
+let saveTimer=null;
+let studioLoaded=false;
+
+let songs=[],sounds=[],current=-1;
+let autoplay=true;
+let safetyEnabled=true;
+let limiterEnabled=true;
+let noiseSuppression=true;
+let echoCancellation=true;
+let micEnabled=true;
+
+let peer=null,peerId=null,micStream=null,micSource=null;
+let audioContext=null,analyser=null,meterFrame=null;
+let musicSource=null,micGain=null,musicGain=null,soundGain=null,masterGain=null;
+let streamDestination=null,mixedStream=null,outputAnalyser=null;
+let micHighpass=null,micInputGain=null,micCompressor=null,micLimiter=null,masterLimiter=null;
+
+let isLive=false,isMuted=false;
+let listenerConnections=new Map(),activeCalls=new Map();
+let safetyReduction=0,lastSafetyAdjustment=0,lastClipWarning=0,lastRawPeak=0;
+let accessCheckInProgress=false;
+let outputFrame=null;
+
+/* INDEXEDDB */
 
 const DB_NAME="ONLINEFM_BROADCAST_STUDIO";
 const DB_VERSION=1;
 const STORE="studioData";
-
-let db=null;
-let saveTimer=null;
 
 function openDatabase(){
  return new Promise((resolve,reject)=>{
@@ -276,14 +296,19 @@ function openDatabase(){
 
   request.onupgradeneeded=()=>{
    const database=request.result;
-
    if(!database.objectStoreNames.contains(STORE)){
     database.createObjectStore(STORE);
    }
   };
 
-  request.onsuccess=()=>resolve(request.result);
+  request.onsuccess=()=>{
+   const database=request.result;
+   database.onversionchange=()=>database.close();
+   resolve(database);
+  };
+
   request.onerror=()=>reject(request.error);
+  request.onblocked=()=>reject(new Error("Die lokale Datenbank ist durch einen anderen Tab blockiert."));
  });
 }
 
@@ -293,16 +318,27 @@ function dbGet(key){
   const request=tx.objectStore(STORE).get(key);
   request.onsuccess=()=>resolve(request.result);
   request.onerror=()=>reject(request.error);
+  tx.onabort=()=>reject(tx.error||new Error("Lesen abgebrochen"));
  });
 }
 
 function dbSet(key,value){
  return new Promise((resolve,reject)=>{
-  const tx=db.transaction(STORE,"readwrite");
-  tx.objectStore(STORE).put(value,key);
+  let tx;
+
+  try{
+   tx=db.transaction(STORE,"readwrite");
+   tx.objectStore(STORE).put(value,key);
+  }catch(e){
+   reject(e);
+   return;
+  }
+
   tx.oncomplete=()=>resolve();
-  tx.onerror=()=>reject(tx.error);
+  tx.onerror=()=>reject(tx.error||new Error("Speichern fehlgeschlagen"));
+  tx.onabort=()=>reject(tx.error||new Error("Speichern abgebrochen"));
  });
+
 }
 
 function setSaveStatus(message,error=false){
@@ -310,54 +346,67 @@ function setSaveStatus(message,error=false){
  $("saveStatus").style.color=error?"#ff858b":"#42e69b";
 }
 
-function saveStudio(){
- clearTimeout(saveTimer);
-
- saveTimer=setTimeout(async()=>{
-  if(!db)return;
-
-  try{
-   const data={
-    version:1,
-    songs:songs.map(s=>({
-     name:s.name,
-     stream:s.stream,
-     url:s.stream?s.url:null,
-     blob:s.blob||null
-    })),
-    sounds:sounds.map(s=>({
-     name:s.name,
-     blob:s.blob
-    })),
-    current,
-    settings:{
-     micVolume:$("micVolume").value,
-     inputTrim:$("inputTrim").value,
-     compressor:$("compressor").value,
-     mixMic:$("mixMic").value,
-     mixMusic:$("mixMusic").value,
-     mixSound:$("mixSound").value,
-     master:$("master").value,
-     musicVolume:$("musicVolume").value,
-     showTitle:$("showTitle").value,
-     djName:$("djName").value,
-     showDescription:$("showDescription").value,
-     autoplay,
-     safetyEnabled,
-     limiterEnabled,
-     noiseSuppression,
-     echoCancellation,
-     micEnabled
-    }
-   };
-
-   await dbSet("studio",data);
-   setSaveStatus("✓ Automatisch gespeichert");
-  }catch(e){
-   console.error("Speichern fehlgeschlagen:",e);
-   setSaveStatus("Speichern fehlgeschlagen – Speicherplatz prüfen",true);
+function makeStudioSnapshot(){
+ return{
+  version:2,
+  savedAt:new Date().toISOString(),
+  songs:songs.map(s=>({
+   name:s.name,
+   stream:!!s.stream,
+   url:s.stream?s.url:null,
+   blob:s.stream?null:s.blob
+  })),
+  sounds:sounds.map(s=>({
+   name:s.name,
+   blob:s.blob
+  })),
+  current,
+  settings:{
+   micVolume:$("micVolume").value,
+   inputTrim:$("inputTrim").value,
+   compressor:$("compressor").value,
+   mixMic:$("mixMic").value,
+   mixMusic:$("mixMusic").value,
+   mixSound:$("mixSound").value,
+   master:$("master").value,
+   musicVolume:$("musicVolume").value,
+   showTitle:$("showTitle").value,
+   djName:$("djName").value,
+   showDescription:$("showDescription").value,
+   autoplay,
+   safetyEnabled,
+   limiterEnabled,
+   noiseSuppression,
+   echoCancellation,
+   micEnabled
   }
- },500);
+ };
+}
+
+/* Sofortiges Speichern: Die IndexedDB-Transaktion wird direkt gestartet. */
+async function saveStudio(){
+ if(!dbReady||!db||!studioLoaded)return;
+
+ try{
+  const snapshot=makeStudioSnapshot();
+  await dbSet("studio",snapshot);
+  setSaveStatus("✓ Automatisch gespeichert");
+ }catch(e){
+  console.error("Speichern fehlgeschlagen:",e);
+  setSaveStatus("Speichern fehlgeschlagen – Speicherplatz prüfen",true);
+ }
+}
+
+/* Für Regler: verhindert unnötig viele Schreibvorgänge beim Ziehen. */
+function scheduleSaveStudio(){
+ clearTimeout(saveTimer);
+ setSaveStatus("Änderungen werden gespeichert ...");
+ saveTimer=setTimeout(()=>saveStudio(),250);
+}
+
+function setSwitchClass(id,value){
+ $(id).classList.toggle("on",!!value);
+ $(id).setAttribute("aria-pressed",String(!!value));
 }
 
 async function loadStudio(){
@@ -365,7 +414,13 @@ async function loadStudio(){
 
  try{
   const data=await dbGet("studio");
-  if(!data)return;
+
+  if(!data){
+   studioLoaded=true;
+   setSaveStatus("✓ Neuer lokaler Speicher bereit");
+   refreshRangeLabels();
+   return;
+  }
 
   const s=data.settings||{};
 
@@ -376,7 +431,7 @@ async function loadStudio(){
   ];
 
   fields.forEach(id=>{
-   if(s[id]!==undefined)$(id).value=s[id];
+   if(s[id]!==undefined&&$(id))$(id).value=s[id];
   });
 
   autoplay=s.autoplay!==false;
@@ -384,24 +439,29 @@ async function loadStudio(){
   limiterEnabled=s.limiterEnabled!==false;
   noiseSuppression=s.noiseSuppression!==false;
   echoCancellation=s.echoCancellation!==false;
+  micEnabled=s.micEnabled!==false;
 
-  $("autoplaySwitch").classList.toggle("on",autoplay);
-  $("safetySwitch").classList.toggle("on",safetyEnabled);
-  $("limiterSwitch").classList.toggle("on",limiterEnabled);
-  $("noiseSwitch").classList.toggle("on",noiseSuppression);
-  $("echoSwitch").classList.toggle("on",echoCancellation);
+  setSwitchClass("autoplaySwitch",autoplay);
+  setSwitchClass("safetySwitch",safetyEnabled);
+  setSwitchClass("limiterSwitch",limiterEnabled);
+  setSwitchClass("noiseSwitch",noiseSuppression);
+  setSwitchClass("echoSwitch",echoCancellation);
+  setSwitchClass("micSwitch",micEnabled);
+
+  songs=[];
+  sounds=[];
 
   for(const song of data.songs||[]){
-   if(song.stream){
+   if(song.stream&&song.url){
     songs.push({
-     name:song.name,
+     name:song.name||"Audio-Stream",
      stream:true,
      url:song.url,
      blob:null
     });
    }else if(song.blob){
     songs.push({
-     name:song.name,
+     name:song.name||"Audiodatei",
      stream:false,
      blob:song.blob,
      url:URL.createObjectURL(song.blob)
@@ -412,28 +472,35 @@ async function loadStudio(){
   for(const sound of data.sounds||[]){
    if(sound.blob){
     sounds.push({
-     name:sound.name,
+     name:sound.name||"Sound",
      blob:sound.blob,
      buffer:null
     });
    }
   }
 
-  renderPlaylist();
-  renderSounds();
-
   if(songs.length){
    current=Math.max(0,Math.min(Number(data.current)||0,songs.length-1));
+  }else{
+   current=-1;
+  }
+
+  renderPlaylist();
+  renderSounds();
+  updateCurrent();
+  refreshRangeLabels();
+
+  if(current>=0){
    audio.src=songs[current].url;
    audio.load();
   }
 
-  updateCurrent();
-  refreshRangeLabels();
-  setSaveStatus("✓ Gespeicherte Daten geladen");
+  studioLoaded=true;
+  setSaveStatus("✓ Gespeicherte Daten wiederhergestellt");
 
  }catch(e){
   console.error("Laden fehlgeschlagen:",e);
+  studioLoaded=true;
   setSaveStatus("Gespeicherte Daten konnten nicht geladen werden",true);
  }
 }
@@ -452,33 +519,14 @@ function refreshRangeLabels(){
   $(b).textContent=$(a).value+"%";
  });
 
- $("inputTrimOut").textContent=
-  (Number($("inputTrim").value)<0?"−":"")+
-  Math.abs(Number($("inputTrim").value))+" dB";
+ const trim=Number($("inputTrim").value);
+ $("inputTrimOut").textContent=(trim<0?"−":"")+Math.abs(trim)+" dB";
 
  $("compressorOut").textContent=
   ["","Leicht","Sanft","Mittel","Stark","Sehr stark"][$("compressor").value];
 }
 
-/* --------------------------------------------------
-   STUDIO STATUS UND AUDIO
--------------------------------------------------- */
-
-let peer=null,peerId=null,micStream=null,micSource=null;
-let audioContext=null,analyser=null,meterFrame=null;
-let musicSource=null,micGain=null,musicGain=null,soundGain=null,masterGain=null;
-let streamDestination=null,mixedStream=null,outputAnalyser=null;
-let micHighpass=null,micInputGain=null,micCompressor=null,micLimiter=null,masterLimiter=null;
-
-let isLive=false,isMuted=false;
-let listenerConnections=new Map(),activeCalls=new Map();
-let safetyReduction=0,lastSafetyAdjustment=0,lastClipWarning=0,lastRawPeak=0;
-let accessCheckInProgress=false;
-let micEnabled=true;
-
-let songs=[],sounds=[],current=-1;
-let autoplay=true;
-let outputFrame=null;
+/* AUDIO-SYSTEM */
 
 function ensureAudio(){
  if(!audioContext){
@@ -560,20 +608,19 @@ function applyMixer(){
 }
 
 [
- "micVolume","mixMic","musicVolume","mixMusic","mixSound","master"
+ "micVolume","mixMic","mixMusic","mixSound","master","musicVolume"
 ].forEach(id=>{
- $(id).addEventListener("input",()=>{
-  const output={
-   micVolume:"micVolumeOut",mixMic:"mixMicOut",
-   musicVolume:"musicVolumeOut",mixMusic:"mixMusicOut",
-   mixSound:"mixSoundOut",master:"masterOut"
-  }[id];
+ const output={
+  micVolume:"micVolumeOut",mixMic:"mixMicOut",
+  mixMusic:"mixMusicOut",mixSound:"mixSoundOut",
+  master:"masterOut",musicVolume:"musicVolumeOut"
+ }[id];
 
+ $(id).addEventListener("input",()=>{
   $(output).textContent=$(id).value+"%";
   applyMixer();
-  saveStudio();
+  scheduleSaveStudio();
  });
-
  $(id).addEventListener("change",saveStudio);
 });
 
@@ -597,7 +644,7 @@ function toggleSwitch(id,initial,callback){
 
  return{
   get:()=>state,
-  set(v,notify=true){
+  set(v,notify=false){
    state=!!v;
    draw();
    if(notify)callback(state);
@@ -608,31 +655,32 @@ function toggleSwitch(id,initial,callback){
 const micSwitch=toggleSwitch("micSwitch",true,v=>{
  micEnabled=v;
  applyMixer();
- saveStudio();
 });
 
-toggleSwitch("noiseSwitch",true,v=>{
+const noiseSwitch=toggleSwitch("noiseSwitch",true,v=>{
  noiseSuppression=v;
  if(micStream)startMic();
 });
 
-toggleSwitch("echoSwitch",true,v=>{
+const echoSwitch=toggleSwitch("echoSwitch",true,v=>{
  echoCancellation=v;
  if(micStream)startMic();
 });
 
-toggleSwitch("autoplaySwitch",true,v=>autoplay=v);
+const autoplaySwitch=toggleSwitch("autoplaySwitch",true,v=>{
+ autoplay=v;
+});
 
-toggleSwitch("autoLive",false,v=>{
+const autoLiveSwitch=toggleSwitch("autoLive",false,v=>{
  if(v&&current>=0&&micStream&&!isLive)startBroadcast();
 });
 
-toggleSwitch("safetySwitch",true,v=>{
+const safetySwitch=toggleSwitch("safetySwitch",true,v=>{
  safetyEnabled=v;
  if(!v)setSafetyReduction(0);
 });
 
-toggleSwitch("limiterSwitch",true,v=>{
+const limiterSwitch=toggleSwitch("limiterSwitch",true,v=>{
  limiterEnabled=v;
  if(micLimiter&&audioContext){
   micLimiter.threshold.setTargetAtTime(v?-8:0,audioContext.currentTime,.03);
@@ -641,13 +689,15 @@ toggleSwitch("limiterSwitch",true,v=>{
 
 $("inputTrim").addEventListener("input",()=>{
  updateMicInputGain();
- saveStudio();
+ const trim=Number($("inputTrim").value);
+ $("inputTrimOut").textContent=(trim<0?"−":"")+Math.abs(trim)+" dB";
+ scheduleSaveStudio();
 });
 
 $("compressor").addEventListener("input",()=>{
  updateCompressor();
  refreshRangeLabels();
- saveStudio();
+ scheduleSaveStudio();
 });
 
 function setSafetyReduction(db){
@@ -686,9 +736,7 @@ function updateCompressor(){
  micCompressor.release.setTargetAtTime(settings.release,audioContext.currentTime,.03);
 }
 
-/* --------------------------------------------------
-   MIKROFON
--------------------------------------------------- */
+/* MIKROFON */
 
 async function loadMicrophones(){
  try{
@@ -735,8 +783,8 @@ async function startMic(){
     deviceId:$("micSelect").value?{exact:$("micSelect").value}:undefined,
     channelCount:{ideal:1},
     sampleRate:{ideal:48000},
-    echoCancellation:$("echoSwitch").classList.contains("on"),
-    noiseSuppression:$("noiseSwitch").classList.contains("on"),
+    echoCancellation:echoCancellation,
+    noiseSuppression:noiseSuppression,
     autoGainControl:false
    }
   });
@@ -759,7 +807,7 @@ async function startMic(){
   micCompressor.knee.value=6;
 
   micLimiter=audioContext.createDynamicsCompressor();
-  micLimiter.threshold.value=$("limiterSwitch").classList.contains("on")?-8:0;
+  micLimiter.threshold.value=limiterEnabled?-8:0;
   micLimiter.knee.value=0;
   micLimiter.ratio.value=20;
   micLimiter.attack.value=.001;
@@ -782,7 +830,7 @@ async function startMic(){
 
   micEnabled=true;
   isMuted=false;
-  micSwitch.set(true,false);
+  micSwitch.set(true);
   $("muteBtn").textContent="MUTE";
 
   applyMixer();
@@ -820,8 +868,9 @@ function stopMic(){
 
  micEnabled=false;
  isMuted=false;
- micSwitch.set(false,false);
+ micSwitch.set(false);
  applyMixer();
+ saveStudio();
 }
 
 $("micBtn").onclick=()=>micStream?stopMic():startMic();
@@ -837,6 +886,8 @@ $("micSelect").onchange=()=>{
  if(micStream)startMic();
 };
 
+/* MIKROFON-METER */
+
 function updateMicMeter(){
  if(!analyser)return;
 
@@ -850,7 +901,6 @@ function updateMicMeter(){
  }
 
  lastRawPeak=peak;
-
  const rms=Math.sqrt(sum/data.length);
  $("micMeter").style.width=Math.min(100,Math.max(peak*100,rms*180))+"%";
 
@@ -885,9 +935,7 @@ function updateMicMeter(){
  meterFrame=requestAnimationFrame(updateMicMeter);
 }
 
-/* --------------------------------------------------
-   DRAG & DROP – MUSIK UND SOUNDS
--------------------------------------------------- */
+/* DRAG & DROP */
 
 function isAudioFile(file){
  return file&&(
@@ -950,11 +998,10 @@ function addMusicFiles(files){
 
  renderPlaylist();
 
- if(current===-1&&songs.length){
-  selectSong(0,false);
- }
+ if(current===-1&&songs.length)selectSong(0,false);
 
  saveStudio();
+ sendMetadata();
 }
 
 function addSoundFiles(files){
@@ -976,9 +1023,6 @@ function addSoundFiles(files){
 setupDropzone("musicDrop","musicUpload",addMusicFiles);
 setupDropzone("soundDrop","soundUpload",addSoundFiles);
 
-/* Auch Dateien, die außerhalb der Dropfelder abgelegt werden,
-   werden anhand des Dateityps passend einsortiert. */
-
 document.addEventListener("dragover",e=>e.preventDefault());
 
 document.addEventListener("drop",e=>{
@@ -997,9 +1041,7 @@ document.addEventListener("drop",e=>{
  else addSoundFiles(files);
 });
 
-/* --------------------------------------------------
-   MUSIKPLAYER
--------------------------------------------------- */
+/* MUSIKPLAYER */
 
 function addStream(){
  const url=$("streamUrl").value.trim();
@@ -1020,7 +1062,9 @@ function addStream(){
  renderPlaylist();
 
  if(current===-1)selectSong(0,false);
+
  saveStudio();
+ sendMetadata();
 }
 
 $("addStream").onclick=addStream;
@@ -1073,6 +1117,7 @@ function renderPlaylist(){
    }
 
    saveStudio();
+   sendMetadata();
   };
 
   row.append(name,play,remove);
@@ -1093,6 +1138,7 @@ function selectSong(i,play=true){
  updateCurrent();
  renderPlaylist();
  saveStudio();
+ sendMetadata();
 }
 
 function updateCurrent(){
@@ -1150,9 +1196,7 @@ function formatTime(n){
  return String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0");
 }
 
-/* --------------------------------------------------
-   SOUNDBOARD
--------------------------------------------------- */
+/* SOUNDBOARD */
 
 async function decodeSounds(){
  if(!sounds.length)return;
@@ -1237,31 +1281,38 @@ async function playSound(i){
  source.start();
 }
 
-/* --------------------------------------------------
-   SENDUNGSINFORMATIONEN UND PEERJS
--------------------------------------------------- */
+/* SENDUNGSINFORMATIONEN */
 
 function metadata(){
  return{
   type:"metadata",
   title:$("showTitle").value||"ONLINEFM",
-  djName:$("djName").value||"ONLINEFM DJ",
-  description:$("showDescription").value||""
+  dj:$("djName").value||"ONLINEFM DJ",
+  artist:"ONLINEFM",
+  description:$("showDescription").value||"",
+  playlist:songs.slice(current>=0?current:0).slice(0,6).map(s=>({
+   title:s.name,
+   artist:"ONLINEFM"
+  }))
  };
 }
 
 function sendMetadata(){
+ const data=metadata();
+
  for(const conn of listenerConnections.values()){
-  if(conn.open)try{conn.send(metadata())}catch(e){}
+  if(conn.open)try{conn.send(data)}catch(e){}
  }
 }
 
 ["showTitle","djName","showDescription"].forEach(id=>{
  $(id).addEventListener("input",()=>{
   sendMetadata();
-  saveStudio();
+  scheduleSaveStudio();
  });
 });
+
+/* PEERJS */
 
 function updateListenerCount(){
  $("listeners").textContent=listenerConnections.size;
@@ -1334,9 +1385,7 @@ function initPeer(){
  });
 }
 
-/* --------------------------------------------------
-   LIVE STATUS
--------------------------------------------------- */
+/* LIVE STATUS */
 
 async function publishLiveStatus(live){
  const row={
@@ -1462,9 +1511,7 @@ $("copyLink").onclick=async()=>{
  }
 };
 
-/* --------------------------------------------------
-   GITHUB LOGIN / DJ-WHITELIST
--------------------------------------------------- */
+/* GITHUB LOGIN / DJ-WHITELIST */
 
 async function refreshAccess(){
  if(accessCheckInProgress)return;
@@ -1517,12 +1564,9 @@ async function refreshAccess(){
 
   initPeer();
   loadMicrophones();
-
-  await loadStudio();
-  await decodeSounds();
-
   ensureAudio();
   applyMixer();
+  await decodeSounds();
 
  }catch(e){
   $("gateTitle").textContent="Verbindungsfehler";
@@ -1555,14 +1599,28 @@ supabaseClient.auth.onAuthStateChange(()=>{
  setTimeout(refreshAccess,0);
 });
 
-/* --------------------------------------------------
-   INITIALISIERUNG
--------------------------------------------------- */
+/* INITIALISIERUNG */
 
 async function initStudio(){
  try{
   db=await openDatabase();
-  setSaveStatus("✓ Lokaler Speicher bereit");
+  dbReady=true;
+
+  if(navigator.storage?.persist){
+   navigator.storage.persist().then(granted=>{
+    console.info("Dauerhafter lokaler Speicher:",granted?"gewährt":"nicht gewährt");
+   }).catch(()=>{});
+  }
+
+  setSaveStatus("Lokaler Speicher geöffnet");
+
+  /*
+    WICHTIG:
+    Die gespeicherten Daten werden VOR der Anmeldung geladen.
+    Die Wiederherstellung hängt dadurch nicht mehr von der DJ-Freigabe ab.
+  */
+  await loadStudio();
+
  }catch(e){
   console.error("IndexedDB nicht verfügbar:",e);
   setSaveStatus("Lokaler Speicher nicht verfügbar",true);
@@ -1575,9 +1633,20 @@ initStudio();
 
 navigator.mediaDevices?.addEventListener?.("devicechange",loadMicrophones);
 
-window.addEventListener("beforeunload",()=>{
+/* Beim Verlassen möglichst noch einen Speichervorgang starten. */
+window.addEventListener("pagehide",()=>{
+ clearTimeout(saveTimer);
+ saveStudio();
+
  if(isLive){
   publishLiveStatus(false).catch(()=>{});
+ }
+});
+
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="hidden"){
+  clearTimeout(saveTimer);
+  saveStudio();
  }
 });
 
