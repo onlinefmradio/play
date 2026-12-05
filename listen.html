@@ -8,482 +8,154 @@
 <title>ONLINEFM – Live Radio</title>
 
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-* {
-  box-sizing: border-box;
+*{box-sizing:border-box}
+:root{--text:#26364b;--muted:#78889d}
+body{
+margin:0;min-height:100vh;padding:22px 14px;
+font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+color:var(--text);
+background:
+radial-gradient(ellipse at 15% 10%,#fff 0%,transparent 40%),
+radial-gradient(ellipse at 90% 30%,#cbdcf1 0%,transparent 40%),
+radial-gradient(ellipse at 50% 100%,#d4dfef 0%,transparent 50%),
+linear-gradient(135deg,#e9eff8,#dce6f3);
+background-attachment:fixed
 }
-
-:root {
-  --text: #26364b;
-  --muted: #78889d;
+.page{width:100%;max-width:1250px;margin:0 auto}
+.glass{
+background:rgba(255,255,255,.48);
+border:1px solid rgba(255,255,255,.85);
+box-shadow:0 8px 30px rgba(70,95,130,.08),inset 0 1px 1px rgba(255,255,255,.9);
+backdrop-filter:blur(24px) saturate(180%);
+-webkit-backdrop-filter:blur(24px) saturate(180%);
+border-radius:20px;position:relative;overflow:hidden
 }
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  padding: 22px 14px;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  color: var(--text);
-  background:
-    radial-gradient(ellipse at 15% 10%, #ffffff 0%, transparent 40%),
-    radial-gradient(ellipse at 90% 30%, #cbdcf1 0%, transparent 40%),
-    radial-gradient(ellipse at 50% 100%, #d4dfef 0%, transparent 50%),
-    linear-gradient(135deg,#e9eff8,#dce6f3);
-  background-attachment: fixed;
+.glass::before{
+content:"";position:absolute;top:0;left:12%;width:76%;height:1px;
+background:rgba(255,255,255,.95);pointer-events:none
 }
-
-.page {
-  width: 100%;
-  max-width: 1250px;
-  margin: 0 auto;
+.header{
+padding:15px 20px;display:flex;justify-content:space-between;
+align-items:center;margin-bottom:16px
 }
-
-.glass {
-  background: rgba(255,255,255,.48);
-  border: 1px solid rgba(255,255,255,.85);
-  box-shadow:
-    0 8px 30px rgba(70,95,130,.08),
-    inset 0 1px 1px rgba(255,255,255,.9);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border-radius: 20px;
-  position: relative;
-  overflow: hidden;
+.logo{font-size:23px;font-weight:900;letter-spacing:2px}
+.logo span{color:#7894b9}
+.header-sub{font-size:9px;letter-spacing:2px;color:var(--muted);margin-top:3px}
+.header-status{
+display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;
+letter-spacing:1px;color:#238c65;background:rgba(48,190,130,.10);
+border:1px solid rgba(48,190,130,.18);padding:8px 11px;border-radius:30px
 }
-
-.glass::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 12%;
-  width: 76%;
-  height: 1px;
-  background: rgba(255,255,255,.95);
-  pointer-events: none;
+.status-dot{width:7px;height:7px;background:#a0a9b5;border-radius:50%}
+.main-layout{
+display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,1.7fr) minmax(0,1fr);
+gap:16px;align-items:start;width:100%
 }
-
-.header {
-  padding: 15px 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
+.visual-panel{
+display:block;width:100%;min-width:0;padding:10px;text-align:center;
+visibility:visible;opacity:1
 }
-
-.logo {
-  font-size: 23px;
-  font-weight: 900;
-  letter-spacing: 2px;
+.visual-caption{
+position:relative;font-size:9px;font-weight:800;letter-spacing:2px;
+color:#8594a8;margin-bottom:9px
 }
-
-.logo span {
-  color: #7894b9;
+.visual-image{
+display:block;width:100%;max-width:100%;height:auto;object-fit:contain;
+object-position:center top;border-radius:12px;
+box-shadow:0 5px 18px rgba(50,70,100,.10);visibility:visible;opacity:1
 }
-
-.header-sub {
-  font-size: 9px;
-  letter-spacing: 2px;
-  color: var(--muted);
-  margin-top: 3px;
+.visual-fallback{
+display:none;padding:15px 5px;font-size:10px;color:#a45b5b;overflow-wrap:anywhere
 }
-
-.header-status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  color: #238c65;
-  background: rgba(48,190,130,.10);
-  border: 1px solid rgba(48,190,130,.18);
-  padding: 8px 11px;
-  border-radius: 30px;
+.center{width:100%;min-width:0}
+.player{padding:20px;text-align:center}
+.eyebrow{font-size:9px;font-weight:800;letter-spacing:2.5px;color:#8998ac;margin-bottom:14px}
+.cover{
+width:100%;max-width:190px;aspect-ratio:1;margin:0 auto 15px;border-radius:17px;
+background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.95),transparent 40%),
+linear-gradient(145deg,#dce8f7,#b6c8df);
+border:1px solid rgba(255,255,255,.9);
+box-shadow:0 12px 30px rgba(67,94,130,.16),inset 0 2px 3px rgba(255,255,255,.9);
+display:flex;align-items:center;justify-content:center;overflow:hidden
 }
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  background: #a0a9b5;
-  border-radius: 50%;
+.cover svg{width:52px;height:52px;color:#6c85a5}
+.now-label{font-size:9px;color:#8494a9;letter-spacing:2px;font-weight:800}
+.song-title{font-size:19px;font-weight:800;margin:8px 0 5px;overflow-wrap:anywhere}
+.song-artist{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.dj{margin-top:12px;font-size:11px;color:#71849e}
+.play-button{
+margin-top:19px;width:100%;border:1px solid rgba(255,255,255,.8);
+border-radius:13px;padding:13px;background:linear-gradient(145deg,#405773,#26394f);
+color:white;font-size:13px;font-weight:800;box-shadow:0 7px 18px rgba(42,62,88,.19);
+cursor:pointer;transition:.2s
 }
-
-/* HAUPTLAYOUT */
-
-.main-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 1.7fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-  width: 100%;
+.play-button:hover{filter:brightness(1.13);transform:translateY(-1px)}
+.play-button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.volume{margin-top:17px;display:flex;align-items:center;gap:10px;color:#8292a7;font-size:11px}
+.volume input{flex:1;min-width:0;accent-color:#718eaf}
+.connection-status{margin-top:13px;font-size:10px;color:#8a98aa;line-height:1.5}
+.playlist{margin-top:13px;padding:14px}
+.section-heading{
+display:flex;justify-content:space-between;align-items:center;
+font-size:12px;font-weight:800;margin-bottom:11px
 }
-
-/* SEITLICHE BILDBEREICHE */
-
-.visual-panel {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  padding: 10px;
-  text-align: center;
-  visibility: visible;
-  opacity: 1;
+.section-heading span{color:#8c9aad;font-size:9px;font-weight:600}
+.track{
+display:flex;align-items:center;gap:9px;padding:9px 0;
+border-top:1px solid rgba(255,255,255,.6)
 }
-
-.visual-caption {
-  position: relative;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  color: #8594a8;
-  margin-bottom: 9px;
+.track-icon{
+width:30px;height:30px;flex-shrink:0;border-radius:9px;
+background:rgba(255,255,255,.6);display:flex;align-items:center;
+justify-content:center;color:#7188a6
 }
-
-.visual-image {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  object-fit: contain;
-  object-position: center top;
-  border-radius: 12px;
-  box-shadow: 0 5px 18px rgba(50,70,100,.10);
-  visibility: visible;
-  opacity: 1;
+.track-info{flex:1;min-width:0}
+.track-name{
+font-size:10px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
 }
-
-.visual-fallback {
-  display: none;
-  padding: 15px 5px;
-  font-size: 10px;
-  color: #a45b5b;
-  overflow-wrap: anywhere;
+.track-artist{font-size:9px;color:#8795a8;margin-top:3px}
+.track-state{font-size:8px;color:#29956b;font-weight:800}
+.premium-area{
+display:flex;justify-content:center;align-items:center;width:100%;
+margin:20px auto 0;padding:12px;text-decoration:none
 }
-
-.center {
-  width: 100%;
-  min-width: 0;
+.premium-logo{
+display:block;width:170px;max-width:65%;height:auto;border-radius:12px;transition:transform .2s
 }
-
-/* PLAYER */
-
-.player {
-  padding: 20px;
-  text-align: center;
+.premium-area:hover .premium-logo{transform:scale(1.04)}
+.premium-fallback{display:none;color:#71849e;font-size:12px}
+.footer{
+text-align:center;color:#9aa8b9;font-size:8px;letter-spacing:1px;
+line-height:1.6;margin-top:13px
 }
-
-.eyebrow {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 2.5px;
-  color: #8998ac;
-  margin-bottom: 14px;
+audio{display:none}
+@media(min-width:601px) and (max-width:900px){
+body{padding:15px 12px}
+.main-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.center{grid-column:1/-1;grid-row:1;width:100%;max-width:620px;justify-self:center}
+.visual-panel{grid-row:2}
 }
-
-.cover {
-  width: 100%;
-  max-width: 190px;
-  aspect-ratio: 1;
-  margin: 0 auto 15px;
-  border-radius: 17px;
-  background:
-    radial-gradient(circle at 30% 20%,rgba(255,255,255,.95),transparent 40%),
-    linear-gradient(145deg,#dce8f7,#b6c8df);
-  border: 1px solid rgba(255,255,255,.9);
-  box-shadow:
-    0 12px 30px rgba(67,94,130,.16),
-    inset 0 2px 3px rgba(255,255,255,.9);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+@media(max-width:600px){
+body{padding:12px 9px}
+.main-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
+.center{grid-column:1/-1;grid-row:1}
+.visual-panel{grid-row:2;padding:7px}
+.player{padding:18px}
+.cover{max-width:165px}
+.header{margin-bottom:11px}
+.premium-area{margin-top:14px;padding:10px}
+.premium-logo{width:145px}
 }
-
-.cover svg {
-  width: 52px;
-  height: 52px;
-  color: #6c85a5;
-}
-
-.now-label {
-  font-size: 9px;
-  color: #8494a9;
-  letter-spacing: 2px;
-  font-weight: 800;
-}
-
-.song-title {
-  font-size: 19px;
-  font-weight: 800;
-  margin: 8px 0 5px;
-  overflow-wrap: anywhere;
-}
-
-.song-artist {
-  font-size: 12px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.dj {
-  margin-top: 12px;
-  font-size: 11px;
-  color: #71849e;
-}
-
-.play-button {
-  margin-top: 19px;
-  width: 100%;
-  border: 1px solid rgba(255,255,255,.8);
-  border-radius: 13px;
-  padding: 13px;
-  background: linear-gradient(145deg,#405773,#26394f);
-  color: white;
-  font-size: 13px;
-  font-weight: 800;
-  box-shadow: 0 7px 18px rgba(42,62,88,.19);
-  cursor: pointer;
-  transition: .2s;
-}
-
-.play-button:hover {
-  filter: brightness(1.13);
-  transform: translateY(-1px);
-}
-
-.play-button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.volume {
-  margin-top: 17px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #8292a7;
-  font-size: 11px;
-}
-
-.volume input {
-  flex: 1;
-  min-width: 0;
-  accent-color: #718eaf;
-}
-
-.connection-status {
-  margin-top: 13px;
-  font-size: 10px;
-  color: #8a98aa;
-  line-height: 1.5;
-}
-
-/* PLAYLIST */
-
-.playlist {
-  margin-top: 13px;
-  padding: 14px;
-}
-
-.section-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12px;
-  font-weight: 800;
-  margin-bottom: 11px;
-}
-
-.section-heading span {
-  color: #8c9aad;
-  font-size: 9px;
-  font-weight: 600;
-}
-
-.track {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 9px 0;
-  border-top: 1px solid rgba(255,255,255,.6);
-}
-
-.track-icon {
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border-radius: 9px;
-  background: rgba(255,255,255,.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #7188a6;
-}
-
-.track-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.track-name {
-  font-size: 10px;
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.track-artist {
-  font-size: 9px;
-  color: #8795a8;
-  margin-top: 3px;
-}
-
-.track-state {
-  font-size: 8px;
-  color: #29956b;
-  font-weight: 800;
-}
-
-/* PREMIUM */
-
-.premium-area {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  margin: 20px auto 0;
-  padding: 12px;
-  text-decoration: none;
-}
-
-.premium-logo {
-  display: block;
-  width: 170px;
-  max-width: 65%;
-  height: auto;
-  border-radius: 12px;
-  transition: transform .2s;
-}
-
-.premium-area:hover .premium-logo {
-  transform: scale(1.04);
-}
-
-.premium-fallback {
-  display: none;
-  color: #71849e;
-  font-size: 12px;
-}
-
-.footer {
-  text-align: center;
-  color: #9aa8b9;
-  font-size: 8px;
-  letter-spacing: 1px;
-  line-height: 1.6;
-  margin-top: 13px;
-}
-
-audio {
-  display: none;
-}
-
-/* TABLET */
-
-@media (min-width: 601px) and (max-width: 900px) {
-  body {
-    padding: 15px 12px;
-  }
-
-  .main-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .center {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    width: 100%;
-    max-width: 620px;
-    justify-self: center;
-  }
-
-  .visual-panel {
-    grid-row: 2;
-  }
-}
-
-/* HANDY */
-
-@media (max-width: 600px) {
-  body {
-    padding: 12px 9px;
-  }
-
-  .main-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 9px;
-  }
-
-  .center {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  .visual-panel {
-    grid-row: 2;
-    padding: 7px;
-  }
-
-  .player {
-    padding: 18px;
-  }
-
-  .cover {
-    max-width: 165px;
-  }
-
-  .header {
-    margin-bottom: 11px;
-  }
-
-  .premium-area {
-    margin-top: 14px;
-    padding: 10px;
-  }
-
-  .premium-logo {
-    width: 145px;
-  }
-}
-
-@media (max-width: 350px) {
-  .logo {
-    font-size: 19px;
-  }
-
-  .header {
-    padding: 12px;
-  }
-
-  .header-status {
-    font-size: 8px;
-  }
-
-  .visual-panel {
-    padding: 5px;
-  }
-
-  .visual-caption {
-    font-size: 8px;
-  }
-
-  .premium-logo {
-    width: 125px;
-  }
+@media(max-width:350px){
+.logo{font-size:19px}
+.header{padding:12px}
+.header-status{font-size:8px}
+.visual-panel{padding:5px}
+.visual-caption{font-size:8px}
+.premium-logo{width:125px}
 }
 </style>
 </head>
@@ -491,151 +163,132 @@ audio {
 <body>
 <div class="page">
 
-  <header class="header glass">
-    <div>
-      <div class="logo">ONLINE<span>FM</span></div>
-      <div class="header-sub">YOUR MUSIC. YOUR RADIO.</div>
+<header class="header glass">
+  <div>
+    <div class="logo">ONLINE<span>FM</span></div>
+    <div class="header-sub">YOUR MUSIC. YOUR RADIO.</div>
+  </div>
+  <div class="header-status">
+    <span class="status-dot" id="liveDot"></span>
+    <span id="liveText">CONNECTING</span>
+  </div>
+</header>
+
+<main class="main-layout">
+
+<aside class="visual-panel glass">
+  <div class="visual-caption">WERBUNG</div>
+  <img class="visual-image"
+    src="https://onlinefmradio.github.io/play/149958e183c7846c170583b3f7a0c798-1-538x760.webp"
+    alt="Werbebild links" loading="eager"
+    onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+  <div class="visual-fallback">Linkes Bild konnte nicht geladen werden.</div>
+</aside>
+
+<section class="center">
+  <div class="player glass">
+    <div class="eyebrow">ONLINEFM RADIO</div>
+    <div class="cover">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/>
+        <circle cx="18" cy="16" r="3"/>
+      </svg>
     </div>
 
-    <div class="header-status">
-      <span class="status-dot" id="liveDot"></span>
-      <span id="liveText">CONNECTING</span>
+    <div class="now-label">JETZT LÄUFT</div>
+    <div class="song-title" id="songTitle">ONLINEFM Live</div>
+    <div class="song-artist" id="songArtist">Dein Radio. Deine Musik.</div>
+    <div class="dj" id="djName">DJ: Wird geladen...</div>
+
+    <button class="play-button" id="playButton" disabled>
+      ▶ &nbsp; Warte auf Sendung...
+    </button>
+
+    <div class="volume">
+      <span>VOL</span>
+      <input id="volume" type="range" min="0" max="100" value="80">
+      <span id="volumeValue">80%</span>
     </div>
-  </header>
 
-  <main class="main-layout">
+    <div class="connection-status" id="status">
+      Verbindung zu ONLINEFM wird aufgebaut...
+    </div>
+  </div>
 
-    <!-- LINKES BILD -->
-    <aside class="visual-panel glass">
-      <div class="visual-caption">WERBUNG</div>
-
-      <img
-        class="visual-image"
-        src="https://onlinefmradio.github.io/play/149958e183c7846c170583b3f7a0c798-1-538x760.webp"
-        alt="Werbebild links"
-        loading="eager"
-        onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
-
-      <div class="visual-fallback">
-        Linkes Bild konnte nicht geladen werden.
-      </div>
-    </aside>
-
-    <!-- RADIO UND PLAYLIST -->
-    <section class="center">
-
-      <div class="player glass">
-        <div class="eyebrow">ONLINEFM RADIO</div>
-
-        <div class="cover">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18V5l12-2v13"/>
-            <circle cx="6" cy="18" r="3"/>
-            <circle cx="18" cy="16" r="3"/>
-          </svg>
-        </div>
-
-        <div class="now-label">JETZT LÄUFT</div>
-        <div class="song-title" id="songTitle">ONLINEFM Live</div>
-        <div class="song-artist" id="songArtist">Dein Radio. Deine Musik.</div>
-        <div class="dj" id="djName">DJ: Wird geladen...</div>
-
-        <button class="play-button" id="playButton" disabled>
-          ▶ &nbsp; Jetzt zuhören
-        </button>
-
-        <div class="volume">
-          <span>VOL</span>
-          <input id="volume" type="range" min="0" max="100" value="80">
-          <span id="volumeValue">80%</span>
-        </div>
-
-        <div class="connection-status" id="status">
-          Verbindung zu ONLINEFM wird aufgebaut...
+  <div class="playlist glass">
+    <div class="section-heading">
+      Deine Playlist
+      <span>LIVE TRACKLIST</span>
+    </div>
+    <div id="playlistItems">
+      <div class="track">
+        <div class="track-icon">♫</div>
+        <div class="track-info">
+          <div class="track-name">Warte auf Playlist...</div>
+          <div class="track-artist">ONLINEFM</div>
         </div>
       </div>
+    </div>
+  </div>
+</section>
 
-      <div class="playlist glass">
-        <div class="section-heading">
-          Deine Playlist
-          <span>LIVE TRACKLIST</span>
-        </div>
+<aside class="visual-panel glass">
+  <div class="visual-caption">WERBUNG</div>
+  <img class="visual-image"
+    src="https://onlinefmradio.github.io/play/gtlidokiht.webp"
+    alt="Werbebild rechts" loading="eager"
+    onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+  <div class="visual-fallback">Rechtes Bild konnte nicht geladen werden.</div>
+</aside>
 
-        <div id="playlistItems">
-          <div class="track">
-            <div class="track-icon">♫</div>
-            <div class="track-info">
-              <div class="track-name">Warte auf Playlist...</div>
-              <div class="track-artist">ONLINEFM</div>
-            </div>
-          </div>
-        </div>
-      </div>
+</main>
 
-    </section>
+<a class="premium-area"
+ href="https://onlinefmradio.github.io/play/premium"
+ aria-label="ONLINEFM Premium entdecken">
+  <img class="premium-logo"
+   src="https://onlinefmradio.github.io/play/ONLINE%20FM%20Premium%20Logo.png"
+   alt="ONLINE FM Premium Logo" loading="eager"
+   onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+  <span class="premium-fallback">ONLINE FM PREMIUM</span>
+</a>
 
-    <!-- RECHTES BILD -->
-    <aside class="visual-panel glass">
-      <div class="visual-caption">WERBUNG</div>
+<footer class="footer">
+  Unbezahlte Werbung. Die Firmen und Konten erhalten kein Geld,
+  stellen aber offiziell ihre Werbepakete preis.
+  <br><br>
+  POWERED BY ONLINEFM
+</footer>
 
-      <img
-        class="visual-image"
-        src="https://onlinefmradio.github.io/play/gtlidokiht.webp"
-        alt="Werbebild rechts"
-        loading="eager"
-        onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
-
-      <div class="visual-fallback">
-        Rechtes Bild konnte nicht geladen werden.
-      </div>
-    </aside>
-
-  </main>
-
-  <!-- PREMIUM LOGO -->
-  <a class="premium-area"
-     href="https://onlinefmradio.github.io/play/premium"
-     aria-label="ONLINEFM Premium entdecken">
-
-    <img
-      class="premium-logo"
-      src="https://onlinefmradio.github.io/play/ONLINE%20FM%20Premium%20Logo.png"
-      alt="ONLINE FM Premium Logo"
-      loading="eager"
-      onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
-
-    <span class="premium-fallback">ONLINE FM PREMIUM</span>
-  </a>
-
-  <footer class="footer">
-    Unbezahlte Werbung. Die Firmen und Konten erhalten kein Geld,
-    stellen aber offiziell ihre Werbepakete preis.
-    <br><br>
-    POWERED BY ONLINEFM
-  </footer>
-
-  <audio id="audio" autoplay playsinline></audio>
-
+<audio id="audio" autoplay playsinline></audio>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
-
 const audio = $("audio");
 const playButton = $("playButton");
-const statusText = $("status");
 
-const params = new URLSearchParams(window.location.search);
-const djPeerId = params.get("dj");
+const SUPABASE_URL = "https://iwqezmgfxnyiqsmmkcfk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_jy-Gy3WgYP4gnAKYZs1WMw_pwakf52H";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
 let peer = null;
 let connection = null;
 let currentCall = null;
+let currentDjPeerId = null;
 let streamReady = false;
+let listenerPeerReady = false;
+let reconnecting = false;
+let lastLiveStatus = false;
 
 function setStatus(message) {
-  statusText.textContent = message;
+  $("status").textContent = message;
 }
 
 function setLive(isLive) {
@@ -644,25 +297,11 @@ function setLive(isLive) {
   $("liveDot").style.boxShadow = isLive ? "0 0 9px #35bd83" : "none";
 }
 
-function updateMetadata(data) {
-  if (!data) return;
-
-  if (data.title) $("songTitle").textContent = data.title;
-  if (data.artist) $("songArtist").textContent = data.artist;
-  if (data.dj) $("djName").textContent = "DJ: " + data.dj;
-
-  if (data.live !== undefined) setLive(Boolean(data.live));
-
-  if (Array.isArray(data.playlist)) {
-    renderPlaylist(data.playlist);
-  }
-}
-
 function renderPlaylist(items) {
   const container = $("playlistItems");
   container.innerHTML = "";
 
-  if (!items.length) {
+  if (!items || !items.length) {
     container.innerHTML = `
       <div class="track">
         <div class="track-icon">♫</div>
@@ -675,13 +314,8 @@ function renderPlaylist(items) {
   }
 
   items.slice(0, 6).forEach((item, index) => {
-    const title = typeof item === "string"
-      ? item
-      : item.title || "Unbekannter Titel";
-
-    const artist = typeof item === "string"
-      ? ""
-      : item.artist || "";
+    const title = typeof item === "string" ? item : item.title || "Unbekannter Titel";
+    const artist = typeof item === "string" ? "" : item.artist || "";
 
     const track = document.createElement("div");
     track.className = "track";
@@ -715,9 +349,84 @@ function renderPlaylist(items) {
   });
 }
 
-function connectToDJ() {
-  setStatus("Verbindung wird aufgebaut...");
+function updateMetadata(data) {
+  if (!data) return;
+  if (data.title) $("songTitle").textContent = data.title;
+  if (data.artist) $("songArtist").textContent = data.artist;
+  if (data.dj) $("djName").textContent = "DJ: " + data.dj;
+  if (data.live !== undefined) setLive(Boolean(data.live));
+  if (Array.isArray(data.playlist)) renderPlaylist(data.playlist);
+}
+
+function closeDJConnection() {
+  streamReady = false;
+  playButton.disabled = true;
+  playButton.textContent = "▶  Warte auf Sendung...";
+  audio.pause();
+  audio.srcObject = null;
+
+  if (currentCall) {
+    currentCall.close();
+    currentCall = null;
+  }
+
+  if (connection) {
+    connection.close();
+    connection = null;
+  }
+}
+
+function connectToDJ(djPeerId) {
+  if (!peer || !listenerPeerReady || reconnecting) return;
+  if (currentDjPeerId === djPeerId && connection) return;
+
+  reconnecting = true;
+  closeDJConnection();
+  currentDjPeerId = djPeerId;
+
+  setStatus("Verbinde mit ONLINEFM DJ...");
+
+  connection = peer.connect(djPeerId, { reliable: true });
+
+  connection.on("open", () => {
+    reconnecting = false;
+    setStatus("Mit dem DJ verbunden. Warte auf das Audiosignal...");
+    connection.send({ type: "listen" });
+  });
+
+  connection.on("data", data => {
+    if (!data || typeof data !== "object") return;
+
+    if (data.type === "metadata") updateMetadata(data);
+    if (data.type === "live") setLive(Boolean(data.value));
+  });
+
+  connection.on("close", () => {
+    reconnecting = false;
+    connection = null;
+    setStatus("DJ-Verbindung unterbrochen. Suche erneut...");
+  });
+
+  connection.on("error", error => {
+    reconnecting = false;
+    console.error("DJ-Verbindung:", error);
+    setStatus("Verbindung zum DJ fehlgeschlagen.");
+  });
+}
+
+function initializePeer() {
+  if (typeof Peer === "undefined") {
+    setStatus("PeerJS konnte nicht geladen werden.");
+    return;
+  }
+
   peer = new Peer();
+
+  peer.on("open", () => {
+    listenerPeerReady = true;
+    setStatus("Hörerverbindung bereit. Suche ONLINEFM...");
+    checkRadioStatus();
+  });
 
   peer.on("call", call => {
     currentCall = call;
@@ -726,11 +435,9 @@ function connectToDJ() {
     call.on("stream", stream => {
       audio.srcObject = stream;
       streamReady = true;
-
       playButton.disabled = false;
       playButton.textContent = "▶  Jetzt zuhören";
-
-      setStatus("Audioverbindung hergestellt. Du kannst jetzt zuhören.");
+      setStatus("Audiosignal empfangen. Klicke auf Jetzt zuhören.");
     });
 
     call.on("close", () => {
@@ -742,74 +449,70 @@ function connectToDJ() {
     });
 
     call.on("error", error => {
-      console.error(error);
+      console.error("Audioanruf:", error);
       setStatus("Fehler bei der Audioverbindung.");
     });
   });
 
-  peer.on("open", () => {
-    connection = peer.connect(djPeerId, { reliable: true });
-
-    connection.on("open", () => {
-      setStatus("Mit dem DJ verbunden. Warte auf die Sendung...");
-      connection.send({ type: "listen" });
-    });
-
-    connection.on("data", data => {
-      if (!data || typeof data !== "object") return;
-
-      if (data.type === "metadata") {
-        updateMetadata(data);
-      }
-
-      if (data.type === "live") {
-        setLive(Boolean(data.value));
-
-        if (!data.value) {
-          setStatus("Der DJ ist momentan nicht live.");
-        }
-      }
-    });
-
-    connection.on("close", () => {
-      setLive(false);
-      setStatus("Verbindung zum DJ wurde getrennt.");
-      playButton.disabled = true;
-    });
-
-    connection.on("error", error => {
-      console.error(error);
-      setStatus("Verbindung zum DJ fehlgeschlagen.");
-    });
-  });
-
   peer.on("error", error => {
-    console.error(error);
-    setLive(false);
+    console.error("PeerJS:", error);
 
     if (error.type === "peer-unavailable") {
-      setStatus("Der Radiosender ist momentan nicht erreichbar.");
+      setStatus("DJ gerade nicht erreichbar. Suche erneut...");
     } else {
       setStatus("Verbindungsfehler: " + error.type);
     }
   });
 
   peer.on("disconnected", () => {
-    setStatus("Verbindung zum Verbindungsserver unterbrochen.");
+    setStatus("Verbindungsserver unterbrochen. Verbinde erneut...");
+    peer.reconnect();
   });
 }
 
-if (!djPeerId) {
-  setLive(false);
-  $("songTitle").textContent = "ONLINEFM";
-  $("songArtist").textContent = "Kein Sender ausgewählt";
-  $("djName").textContent = "DJ: Nicht verbunden";
-  setStatus("Bitte verwende den aktuellen ONLINEFM-Live-Link.");
-} else if (typeof Peer === "undefined") {
-  setLive(false);
-  setStatus("PeerJS konnte nicht geladen werden.");
-} else {
-  connectToDJ();
+async function checkRadioStatus() {
+  if (!listenerPeerReady) return;
+
+  const { data, error } = await supabaseClient
+    .from("radio_live")
+    .select("peer_id,is_live,title,dj_name,description")
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Supabase:", error);
+    setStatus("Fehler beim Laden des Senderstatus. Bitte Datenbank prüfen.");
+    setLive(false);
+    return;
+  }
+
+  if (!data || !data.is_live || !data.peer_id) {
+    lastLiveStatus = false;
+    setLive(false);
+
+    if (currentDjPeerId) closeDJConnection();
+    currentDjPeerId = null;
+
+    $("songTitle").textContent = "ONLINEFM";
+    $("songArtist").textContent = "Dein Radio. Deine Musik.";
+    $("djName").textContent = "DJ: Momentan offline";
+
+    playButton.disabled = true;
+    playButton.textContent = "▶  Warte auf Sendung...";
+    setStatus("ONLINEFM ist momentan nicht live. Wir warten auf den DJ.");
+    return;
+  }
+
+  lastLiveStatus = true;
+  setLive(true);
+
+  $("songTitle").textContent = data.title || "ONLINEFM Live";
+  $("songArtist").textContent = data.description || "Dein Radio. Deine Musik.";
+  $("djName").textContent = "DJ: " + (data.dj_name || "ONLINEFM DJ");
+
+  if (data.peer_id !== currentDjPeerId) {
+    connectToDJ(data.peer_id);
+  }
 }
 
 playButton.addEventListener("click", async () => {
@@ -835,6 +538,12 @@ $("volume").addEventListener("input", event => {
 });
 
 audio.volume = 0.8;
+
+initializePeer();
+
+setInterval(() => {
+  checkRadioStatus();
+}, 5000);
 
 window.addEventListener("beforeunload", () => {
   if (currentCall) currentCall.close();
