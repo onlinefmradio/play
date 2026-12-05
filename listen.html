@@ -36,7 +36,7 @@ body {
 
 .page {
   width: 100%;
-  max-width: 1150px;
+  max-width: 1320px;
   margin: 0 auto;
 }
 
@@ -110,11 +110,11 @@ body {
   border-radius: 50%;
 }
 
-/* DESKTOP: EIGENE BREITE FÜR BEIDE WERBEBANNER */
+/* DESKTOP */
 
 .main-layout {
   display: grid;
-  grid-template-columns: minmax(190px, 1fr) minmax(320px, 1.65fr) minmax(190px, 1fr);
+  grid-template-columns: minmax(200px, 250px) minmax(320px, 1fr) minmax(200px, 250px);
   gap: 16px;
   align-items: start;
   width: 100%;
@@ -126,11 +126,9 @@ body {
   min-width: 0;
   padding: 10px;
   text-align: center;
-  overflow: hidden;
 }
 
 .ad-label {
-  position: relative;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 2px;
@@ -143,20 +141,16 @@ body {
   width: 100%;
   max-width: 100%;
   height: auto;
-  min-height: 100px;
+  max-height: 560px;
   object-fit: contain;
   object-position: center top;
   border-radius: 12px;
   box-shadow: 0 5px 18px rgba(50,70,100,.10);
-  opacity: 1;
-  visibility: visible;
-  position: relative;
-  z-index: 1;
 }
 
 .ad-error {
   display: none;
-  padding: 20px 8px;
+  padding: 15px 8px;
   font-size: 10px;
   color: #a45b5b;
   overflow-wrap: anywhere;
@@ -343,55 +337,37 @@ body {
   font-weight: 800;
 }
 
-.premium {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 15px;
-  margin-top: 13px;
-  text-decoration: none;
-  color: var(--text);
-  transition: .2s;
-}
+/* PREMIUM LOGO UNTEN */
 
-.premium:hover {
-  background: rgba(255,255,255,.72);
-  transform: translateY(-1px);
-}
-
-.premium-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.crown {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: rgba(210,179,119,.18);
+.premium-logo-area {
   display: flex;
   justify-content: center;
   align-items: center;
-  color: #a8864c;
-  font-size: 16px;
+  margin: 20px auto 0;
+  padding: 15px;
+  width: 100%;
+  text-decoration: none;
 }
 
-.premium-title {
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: .5px;
+.premium-logo {
+  display: block;
+  width: 170px;
+  max-width: 65%;
+  height: auto;
+  border-radius: 12px;
+  transition: transform .2s, opacity .2s;
 }
 
-.premium-sub {
-  font-size: 9px;
-  color: #8998aa;
-  margin-top: 3px;
+.premium-logo-area:hover .premium-logo {
+  transform: scale(1.035);
+  opacity: .9;
 }
 
-.arrow {
-  color: #8295ad;
-  font-size: 17px;
+.premium-logo-error {
+  display: none;
+  color: #71849e;
+  font-size: 12px;
+  text-align: center;
 }
 
 .footer {
@@ -400,7 +376,7 @@ body {
   font-size: 8px;
   letter-spacing: 1px;
   line-height: 1.6;
-  margin-top: 17px;
+  margin-top: 13px;
 }
 
 audio {
@@ -410,13 +386,30 @@ audio {
 /* TABLET */
 
 @media (min-width: 601px) and (max-width: 900px) {
+  body {
+    padding: 15px 12px;
+  }
+
   .main-layout {
-    grid-template-columns: minmax(140px, 1fr) minmax(260px, 1.7fr) minmax(140px, 1fr);
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .center {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    max-width: 620px;
+    width: 100%;
+    justify-self: center;
   }
 
   .ad-side {
-    padding: 7px;
+    grid-row: 2;
+    padding: 9px;
+  }
+
+  .ad-image {
+    max-height: 400px;
   }
 }
 
@@ -443,13 +436,13 @@ audio {
 
   .ad-side {
     grid-row: 2;
-    padding: 8px;
+    padding: 7px;
   }
 
   .ad-image {
     width: 100%;
     height: auto;
-    min-height: 0;
+    max-height: 340px;
   }
 
   .player {
@@ -463,7 +456,18 @@ audio {
   .header {
     margin-bottom: 11px;
   }
+
+  .premium-logo-area {
+    margin-top: 14px;
+    padding: 10px;
+  }
+
+  .premium-logo {
+    width: 145px;
+  }
 }
+
+/* SEHR KLEINE HANDYS */
 
 @media (max-width: 350px) {
   .logo {
@@ -476,6 +480,18 @@ audio {
 
   .header-status {
     font-size: 8px;
+  }
+
+  .ad-side {
+    padding: 5px;
+  }
+
+  .ad-label {
+    font-size: 8px;
+  }
+
+  .premium-logo {
+    width: 125px;
   }
 }
 </style>
@@ -503,18 +519,17 @@ audio {
       <div class="ad-label">WERBUNG</div>
       <img
         class="ad-image"
-        src="./149958e183c7846c170583b3f7a0c798-1-538x760.webp"
+        data-filename="149958e183c7846c170583b3f7a0c798-1-538x760.webp"
         alt="ONLINEFM Werbebanner links"
         loading="eager"
         decoding="async">
-      <div class="ad-error">Linkes Werbebild konnte nicht geladen werden.</div>
+      <div class="ad-error">Linkes Werbebild konnte nicht gefunden werden. Bitte Dateinamen und Speicherort prüfen.</div>
     </aside>
 
     <!-- RADIO UND PLAYLIST -->
     <section class="center">
 
       <div class="player glass">
-
         <div class="eyebrow">ONLINEFM RADIO</div>
 
         <div class="cover">
@@ -527,10 +542,8 @@ audio {
         </div>
 
         <div class="now-label">JETZT LÄUFT</div>
-
         <div class="song-title" id="songTitle">ONLINEFM Live</div>
         <div class="song-artist" id="songArtist">Dein Radio. Deine Musik.</div>
-
         <div class="dj" id="djName">DJ: Wird geladen...</div>
 
         <button class="play-button" id="playButton" disabled>
@@ -546,7 +559,6 @@ audio {
         <div class="connection-status" id="status">
           Verbindung zu ONLINEFM wird aufgebaut...
         </div>
-
       </div>
 
       <div class="playlist glass">
@@ -573,26 +585,31 @@ audio {
       <div class="ad-label">WERBUNG</div>
       <img
         class="ad-image"
-        src="./gtlidokiht.webp"
+        data-filename="gtlidokiht.webp"
         alt="ONLINEFM Werbebanner rechts"
         loading="eager"
         decoding="async">
-      <div class="ad-error">Rechtes Werbebild konnte nicht geladen werden.</div>
+      <div class="ad-error">Rechtes Werbebild konnte nicht gefunden werden. Bitte Dateinamen und Speicherort prüfen.</div>
     </aside>
 
   </main>
 
-  <!-- PREMIUM -->
-  <a class="premium glass"
-     href="https://onlinefmradio.github.io/play/premium">
-    <div class="premium-left">
-      <div class="crown">♛</div>
-      <div>
-        <div class="premium-title">ONLINEFM PREMIUM</div>
-        <div class="premium-sub">Entdecke dein Premium-Erlebnis</div>
-      </div>
-    </div>
-    <div class="arrow">↗</div>
+  <!-- PREMIUM LOGO UNTEN -->
+  <a class="premium-logo-area"
+     href="https://onlinefmradio.github.io/play/premium"
+     aria-label="ONLINEFM Premium entdecken">
+
+    <img
+      class="premium-logo"
+      id="premiumLogo"
+      data-filename="ONLINEFM FM Premium Logo.png"
+      alt="ONLINEFM Premium Logo"
+      loading="eager"
+      decoding="async">
+
+    <span class="premium-logo-error" id="premiumLogoError">
+      ONLINEFM PREMIUM
+    </span>
   </a>
 
   <footer class="footer">
@@ -621,21 +638,58 @@ let connection = null;
 let currentCall = null;
 let streamReady = false;
 
-/* WERBEBILDER PRÜFEN */
+/* BILDER AUTOMATISCH IN MEHREREN ORDNERSTRUKTUREN SUCHEN */
 
-document.querySelectorAll(".ad-image").forEach(img => {
-  img.addEventListener("error", () => {
-    img.style.display = "none";
-    const error = img.parentElement.querySelector(".ad-error");
-    if (error) error.style.display = "block";
-  });
+function loadImageWithFallback(img) {
+  const filename = img.dataset.filename;
+
+  const paths = [
+    "./" + encodeURIComponent(filename),
+    "../" + encodeURIComponent(filename),
+    "/play/" + encodeURIComponent(filename),
+    "/" + encodeURIComponent(filename)
+  ];
+
+  let currentPath = 0;
+
+  function tryNextPath() {
+    if (currentPath >= paths.length) {
+      img.style.display = "none";
+
+      const error = img.parentElement.querySelector(".ad-error");
+      if (error) error.style.display = "block";
+
+      if (img.id === "premiumLogo") {
+        $("premiumLogoError").style.display = "block";
+      }
+
+      console.error("Bild konnte nicht geladen werden:", filename);
+      return;
+    }
+
+    img.src = paths[currentPath];
+    currentPath++;
+  }
 
   img.addEventListener("load", () => {
     img.style.display = "block";
+
     const error = img.parentElement.querySelector(".ad-error");
     if (error) error.style.display = "none";
+
+    if (img.id === "premiumLogo") {
+      $("premiumLogoError").style.display = "none";
+    }
   });
-});
+
+  img.addEventListener("error", tryNextPath);
+
+  tryNextPath();
+}
+
+document.querySelectorAll("img[data-filename]").forEach(loadImageWithFallback);
+
+/* RADIO */
 
 function setStatus(message) {
   statusText.textContent = message;
