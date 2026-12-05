@@ -15,12 +15,9 @@
 }
 
 :root {
-  --glass: rgba(255,255,255,.48);
-  --glass-strong: rgba(255,255,255,.68);
-  --border: rgba(255,255,255,.85);
   --text: #26364b;
   --muted: #78889d;
-  --accent: #6d89ad;
+  --border: rgba(255,255,255,.85);
 }
 
 body {
@@ -39,12 +36,12 @@ body {
 
 .page {
   width: 100%;
-  max-width: 760px;
+  max-width: 900px;
   margin: 0 auto;
 }
 
 .glass {
-  background: var(--glass);
+  background: rgba(255,255,255,.48);
   border: 1px solid var(--border);
   box-shadow:
     0 8px 30px rgba(70,95,130,.08),
@@ -64,6 +61,7 @@ body {
   width: 76%;
   height: 1px;
   background: rgba(255,255,255,.95);
+  pointer-events: none;
 }
 
 .header {
@@ -108,21 +106,20 @@ body {
 .status-dot {
   width: 7px;
   height: 7px;
-  background: #35bd83;
+  background: #a0a9b5;
   border-radius: 50%;
-  box-shadow: 0 0 9px #35bd83;
 }
 
 .main-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr)  minmax(0, 1.8fr) minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 1.8fr) minmax(0, 1fr);
+  gap: 14px;
   align-items: start;
 }
 
 .ad-side {
   min-width: 0;
-  padding: 9px;
+  padding: 10px;
   text-align: center;
 }
 
@@ -134,18 +131,13 @@ body {
   margin-bottom: 9px;
 }
 
-.ad-placeholder {
+.ad-image {
+  display: block;
   width: 100%;
-  aspect-ratio: 1 / 1.25;
-  border: 1px dashed rgba(105,130,165,.35);
+  height: auto;
   border-radius: 12px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  color: #92a0b2;
-  font-size: 10px;
-  padding: 5px;
-  background: rgba(255,255,255,.18);
+  object-fit: contain;
+  box-shadow: 0 5px 18px rgba(50,70,100,.10);
 }
 
 .center {
@@ -153,7 +145,7 @@ body {
 }
 
 .player {
-  padding: 17px;
+  padding: 20px;
   text-align: center;
 }
 
@@ -329,23 +321,6 @@ body {
   font-weight: 800;
 }
 
-.ad-bottom {
-  margin-top: 15px;
-  padding: 12px;
-  text-align: center;
-}
-
-.ad-bottom .ad-placeholder {
-  aspect-ratio: 4 / 1;
-  margin-bottom: 9px;
-}
-
-.ad-disclaimer {
-  color: #8795a8;
-  font-size: 9px;
-  line-height: 1.5;
-}
-
 .premium {
   display: flex;
   justify-content: space-between;
@@ -358,7 +333,7 @@ body {
 }
 
 .premium:hover {
-  background: var(--glass-strong);
+  background: rgba(255,255,255,.72);
   transform: translateY(-1px);
 }
 
@@ -401,21 +376,22 @@ body {
   text-align: center;
   color: #9aa8b9;
   font-size: 8px;
-  letter-spacing: 2px;
-  margin-top: 18px;
+  letter-spacing: 1px;
+  line-height: 1.6;
+  margin-top: 17px;
 }
 
 audio {
   display: none;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   body {
     padding: 12px 9px;
   }
 
   .main-layout {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 9px;
   }
 
@@ -428,8 +404,8 @@ audio {
     grid-row: 2;
   }
 
-  .ad-placeholder {
-    aspect-ratio: 2.2 / 1;
+  .ad-side {
+    padding: 8px;
   }
 
   .player {
@@ -443,9 +419,19 @@ audio {
   .header {
     margin-bottom: 11px;
   }
+}
 
-  .ad-bottom .ad-placeholder {
-    aspect-ratio: 3 / 1;
+@media (max-width: 350px) {
+  .logo {
+    font-size: 19px;
+  }
+
+  .header {
+    padding: 12px;
+  }
+
+  .header-status {
+    font-size: 8px;
   }
 }
 </style>
@@ -468,11 +454,16 @@ audio {
 
   <main class="main-layout">
 
+    <!-- WERBUNG LINKS -->
     <aside class="ad-side glass">
       <div class="ad-label">WERBUNG</div>
-      <div class="ad-placeholder">Banner links</div>
+      <img
+        class="ad-image"
+        src="149958e183c7846c170583b3f7a0c798-1-538x760.webp"
+        alt="ONLINEFM Werbebanner links">
     </aside>
 
+    <!-- RADIO UND PLAYLIST -->
     <section class="center">
 
       <div class="player glass">
@@ -530,22 +521,18 @@ audio {
 
     </section>
 
+    <!-- WERBUNG RECHTS -->
     <aside class="ad-side glass">
       <div class="ad-label">WERBUNG</div>
-      <div class="ad-placeholder">Banner rechts</div>
+      <img
+        class="ad-image"
+        src="gtlidokiht.webp"
+        alt="ONLINEFM Werbebanner rechts">
     </aside>
 
   </main>
 
-  <section class="ad-bottom glass">
-    <div class="ad-label">WERBUNG</div>
-    <div class="ad-placeholder">ONLINEFM Werbefläche</div>
-    <div class="ad-disclaimer">
-      Unbezahlte Werbung. Die Firmen und Konten erhalten kein Geld,
-      stellen aber offiziell ihre Werbepakete preis.
-    </div>
-  </section>
-
+  <!-- PREMIUM -->
   <a class="premium glass"
      href="https://onlinefmradio.github.io/play/premium">
     <div class="premium-left">
@@ -559,6 +546,9 @@ audio {
   </a>
 
   <footer class="footer">
+    Unbezahlte Werbung. Die Firmen und Konten erhalten kein Geld,
+    stellen aber offiziell ihre Werbepakete preis.
+    <br><br>
     POWERED BY ONLINEFM
   </footer>
 
@@ -632,8 +622,13 @@ function renderPlaylist(items) {
   }
 
   items.slice(0, 6).forEach((item, index) => {
-    const title = typeof item === "string" ? item : item.title || "Unbekannter Titel";
-    const artist = typeof item === "string" ? "" : item.artist || "";
+    const title = typeof item === "string"
+      ? item
+      : item.title || "Unbekannter Titel";
+
+    const artist = typeof item === "string"
+      ? ""
+      : item.artist || "";
 
     const track = document.createElement("div");
     track.className = "track";
@@ -671,7 +666,6 @@ function connectToDJ() {
   setStatus("Verbindung wird aufgebaut...");
   peer = new Peer();
 
-  // Audio-Handler vor dem Aufbau der Verbindung registrieren.
   peer.on("call", call => {
     currentCall = call;
     call.answer();
@@ -717,7 +711,9 @@ function connectToDJ() {
 
       if (data.type === "live") {
         setLive(Boolean(data.value));
-        if (!data.value) setStatus("Der DJ ist momentan nicht live.");
+        if (!data.value) {
+          setStatus("Der DJ ist momentan nicht live.");
+        }
       }
     });
 
