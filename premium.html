@@ -1,0 +1,716 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07130b">
+<title>ONLINEFM PREMIUM</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --green: #39ef83;
+  --light-green: #a4ffc5;
+  --bg: #07130b;
+  --muted: #9aab9f;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: #f3fff6;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(35,180,85,.22), transparent 42%),
+    radial-gradient(ellipse at 0% 50%, rgba(24,105,53,.13), transparent 40%),
+    linear-gradient(145deg, #07130b, #0b1c11 55%, #050c07);
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.page {
+  width: min(1100px, calc(100% - 36px));
+  margin: auto;
+}
+
+/* NAVIGATION */
+
+nav {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  font-size: 19px;
+  font-weight: 950;
+  letter-spacing: 2px;
+}
+
+.brand span {
+  color: var(--green);
+}
+
+.back-link {
+  color: #b7c8bb;
+  font-size: 12px;
+  padding: 10px 15px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 30px;
+  transition: .2s;
+}
+
+.back-link:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* HERO */
+
+.hero {
+  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  position: relative;
+  padding: 65px 10px 75px;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  width: 440px;
+  height: 240px;
+  max-width: 90vw;
+  background: rgba(36, 235, 111, .13);
+  filter: blur(85px);
+  border-radius: 50%;
+  animation: glow 5s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes glow {
+  from { opacity: .35; transform: scale(.85); }
+  to { opacity: .9; transform: scale(1.15); }
+}
+
+.hero-label {
+  position: relative;
+  color: var(--light-green);
+  font-size: 10px;
+  letter-spacing: 5px;
+  font-weight: 800;
+  margin-bottom: 24px;
+  animation: fadeUp .8s both;
+}
+
+.hero-title {
+  position: relative;
+  margin: 0;
+  font-size: clamp(42px, 8vw, 88px);
+  line-height: .98;
+  font-weight: 1000;
+  letter-spacing: -4px;
+  animation: titleIn 1.1s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.hero-title .online {
+  color: #f4fff6;
+  display: block;
+}
+
+.hero-title .fm {
+  display: inline-block;
+  color: var(--green);
+  text-shadow:
+    0 0 12px rgba(57,239,131,.5),
+    0 0 35px rgba(57,239,131,.35);
+}
+
+.hero-title .premium-word {
+  display: block;
+  margin-top: 15px;
+  font-size: clamp(15px, 2.5vw, 23px);
+  font-weight: 700;
+  letter-spacing: 11px;
+  color: var(--light-green);
+}
+
+.hero-description {
+  position: relative;
+  max-width: 480px;
+  color: #a9b9ad;
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 28px auto 0;
+  animation: fadeUp 1.2s both;
+}
+
+.hero-button {
+  position: relative;
+  display: inline-block;
+  margin-top: 30px;
+  padding: 14px 25px;
+  border-radius: 30px;
+  color: #07130b;
+  background: var(--green);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .5px;
+  box-shadow: 0 0 30px rgba(57,239,131,.2);
+  transition: .25s;
+}
+
+.hero-button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0 40px rgba(57,239,131,.4);
+}
+
+@keyframes titleIn {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(.96);
+    filter: blur(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* SECTION */
+
+.section {
+  padding: 35px 0 75px;
+}
+
+.section-heading {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.section-heading .small {
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 4px;
+}
+
+.section-heading h2 {
+  font-size: clamp(25px, 4vw, 37px);
+  margin: 12px 0 10px;
+  letter-spacing: -1px;
+}
+
+.section-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* ABO KARTEN */
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  max-width: 850px;
+  margin: auto;
+}
+
+.plan {
+  position: relative;
+  padding: 30px;
+  border-radius: 23px;
+  border: 1px solid rgba(255,255,255,.1);
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.018));
+  box-shadow: 0 15px 50px rgba(0,0,0,.2);
+  overflow: hidden;
+  transition: .25s;
+}
+
+.plan:hover {
+  transform: translateY(-5px);
+  border-color: rgba(57,239,131,.5);
+}
+
+.plan.family {
+  border-color: rgba(57,239,131,.48);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(57,239,131,.13), transparent 50%),
+    linear-gradient(145deg, rgba(255,255,255,.08), rgba(255,255,255,.018));
+}
+
+.plan-tag {
+  display: inline-block;
+  color: var(--light-green);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  padding: 7px 10px;
+  border-radius: 30px;
+  background: rgba(57,239,131,.1);
+  border: 1px solid rgba(57,239,131,.2);
+}
+
+.plan h3 {
+  font-size: 27px;
+  margin: 20px 0 8px;
+  letter-spacing: -.8px;
+}
+
+.plan-description {
+  color: #a8b8ac;
+  font-size: 12px;
+  line-height: 1.7;
+  min-height: 42px;
+}
+
+.plan-price {
+  margin: 23px 0;
+  font-size: 12px;
+  color: #8fa394;
+}
+
+.plan-price strong {
+  display: block;
+  color: white;
+  font-size: 25px;
+  margin-bottom: 4px;
+}
+
+.plan-divider {
+  height: 1px;
+  background: rgba(255,255,255,.1);
+  margin: 20px 0;
+}
+
+.features {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.features li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  color: #d7e5da;
+  font-size: 12px;
+}
+
+.check {
+  color: var(--green);
+  font-weight: 900;
+  font-size: 15px;
+}
+
+.plan-button {
+  display: block;
+  width: 100%;
+  margin-top: 26px;
+  padding: 14px 12px;
+  text-align: center;
+  border-radius: 12px;
+  background: rgba(57,239,131,.12);
+  border: 1px solid rgba(57,239,131,.35);
+  color: var(--light-green);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .5px;
+  cursor: default;
+}
+
+.family .plan-button {
+  background: var(--green);
+  color: #07130b;
+  border-color: var(--green);
+}
+
+/* VORTEILE */
+
+.benefits {
+  padding: 70px 0;
+  border-top: 1px solid rgba(255,255,255,.07);
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+
+.benefit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.benefit {
+  padding: 23px 18px;
+  text-align: center;
+  border-radius: 17px;
+  background: rgba(255,255,255,.035);
+  border: 1px solid rgba(255,255,255,.07);
+}
+
+.benefit-icon {
+  font-size: 25px;
+  margin-bottom: 13px;
+}
+
+.benefit h3 {
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+
+.benefit p {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+/* VERGLEICH */
+
+.comparison {
+  padding: 75px 0;
+}
+
+.comparison-table {
+  width: 100%;
+  max-width: 750px;
+  margin: auto;
+  border-collapse: collapse;
+  border-radius: 15px;
+  overflow: hidden;
+  background: rgba(255,255,255,.035);
+}
+
+.comparison-table th,
+.comparison-table td {
+  padding: 16px;
+  text-align: center;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  font-size: 12px;
+}
+
+.comparison-table th {
+  color: var(--light-green);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.comparison-table td:first-child {
+  text-align: left;
+  color: #b8c8bc;
+}
+
+.yes {
+  color: var(--green);
+  font-weight: 900;
+}
+
+/* FAQ */
+
+.faq {
+  max-width: 700px;
+  margin: auto;
+  padding: 15px 0 75px;
+}
+
+.faq details {
+  padding: 18px 4px;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+}
+
+.faq summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.faq details p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 13px 0 0;
+}
+
+/* FOOTER */
+
+footer {
+  padding: 30px 0 35px;
+  text-align: center;
+  border-top: 1px solid rgba(255,255,255,.08);
+  color: #728579;
+  font-size: 10px;
+  line-height: 2;
+}
+
+.footer-brand {
+  color: var(--green);
+  font-weight: 900;
+  letter-spacing: 3px;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 700px) {
+  .hero {
+    min-height: 390px;
+    padding: 55px 5px;
+  }
+
+  .hero-title {
+    letter-spacing: -2px;
+  }
+
+  .hero-title .premium-word {
+    letter-spacing: 7px;
+  }
+
+  .plans {
+    grid-template-columns: 1fr;
+    max-width: 430px;
+  }
+
+  .plan {
+    padding: 25px;
+  }
+
+  .benefit-grid {
+    grid-template-columns: 1fr;
+    max-width: 430px;
+    margin: auto;
+  }
+
+  .comparison-table th,
+  .comparison-table td {
+    padding: 12px 7px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="page">
+
+  <nav>
+    <a class="brand" href="../">ONLINE<span>FM</span></a>
+    <a class="back-link" href="../listen.html">← Zum Radio</a>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-label">DAS BESONDERE HÖRERLEBNIS</div>
+
+    <h1 class="hero-title">
+      <span class="online">ONLINE</span>
+      <span class="fm">FM</span>
+      <span class="premium-word">PREMIUM</span>
+    </h1>
+
+    <p class="hero-description">
+      Mehr Musik. Weniger Ablenkung.
+      Entdecke ONLINEFM Premium und genieße dein Radio
+      ohne Werbeunterbrechungen.
+    </p>
+
+    <a href="#abos" class="hero-button">
+      PREMIUM ENTDECKEN ↓
+    </a>
+  </header>
+
+  <section class="section" id="abos">
+    <div class="section-heading">
+      <div class="small">DEIN PREMIUM-ERLEBNIS</div>
+      <h2>Wähle dein Abo.</h2>
+      <p>Ein Premium-Erlebnis. Zwei Möglichkeiten.</p>
+    </div>
+
+    <div class="plans">
+
+      <article class="plan">
+        <div class="plan-tag">FÜR DICH</div>
+
+        <h3>Premium One</h3>
+
+        <p class="plan-description">
+          Dein persönliches Upgrade für ungestörten Musikgenuss.
+        </p>
+
+        <div class="plan-price">
+          <strong>Preis folgt</strong>
+          Details werden noch bekannt gegeben
+        </div>
+
+        <div class="plan-divider"></div>
+
+        <ul class="features">
+          <li><span class="check">✓</span> Keine Werbung</li>
+          <li><span class="check">✓</span> Ununterbrochener Musikgenuss</li>
+          <li><span class="check">✓</span> Premium-Zugang</li>
+          <li><span class="check">✓</span> Für ein Mitglied</li>
+        </ul>
+
+        <div class="plan-button">BALD VERFÜGBAR</div>
+      </article>
+
+      <article class="plan family">
+        <div class="plan-tag">FÜR DIE GANZE FAMILIE</div>
+
+        <h3>Premium Familie</h3>
+
+        <p class="plan-description">
+          Ein gemeinsames Premium-Erlebnis für bis zu sechs Mitglieder.
+        </p>
+
+        <div class="plan-price">
+          <strong>Preis folgt</strong>
+          Details werden noch bekannt gegeben
+        </div>
+
+        <div class="plan-divider"></div>
+
+        <ul class="features">
+          <li><span class="check">✓</span> Bis zu 6 Mitglieder</li>
+          <li><span class="check">✓</span> Keine Werbung für alle</li>
+          <li><span class="check">✓</span> Ununterbrochener Musikgenuss</li>
+          <li><span class="check">✓</span> Gemeinsamer Premium-Zugang</li>
+        </ul>
+
+        <div class="plan-button">BALD VERFÜGBAR</div>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="benefits">
+    <div class="section-heading">
+      <div class="small">WARUM PREMIUM?</div>
+      <h2>Musik ohne Ablenkung.</h2>
+      <p>Dein Radio. Dein Moment. Dein ONLINEFM.</p>
+    </div>
+
+    <div class="benefit-grid">
+
+      <article class="benefit">
+        <div class="benefit-icon">✦</div>
+        <h3>Keine Werbung</h3>
+        <p>Genieße ONLINEFM ohne Werbeunterbrechungen.</p>
+      </article>
+
+      <article class="benefit">
+        <div class="benefit-icon">♫</div>
+        <h3>Mehr Musik</h3>
+        <p>Konzentriere dich auf das, worum es geht: Musik.</p>
+      </article>
+
+      <article class="benefit">
+        <div class="benefit-icon">♡</div>
+        <h3>Gemeinsam hören</h3>
+        <p>Mit Premium Familie können bis zu sechs Mitglieder dabei sein.</p>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="comparison">
+    <div class="section-heading">
+      <div class="small">DER VERGLEICH</div>
+      <h2>Was passt zu dir?</h2>
+    </div>
+
+    <table class="comparison-table">
+      <thead>
+        <tr>
+          <th>VORTEILE</th>
+          <th>ONE</th>
+          <th>FAMILIE</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Werbefrei hören</td>
+          <td class="yes">✓</td>
+          <td class="yes">✓</td>
+        </tr>
+        <tr>
+          <td>Premium-Zugang</td>
+          <td class="yes">✓</td>
+          <td class="yes">✓</td>
+        </tr>
+        <tr>
+          <td>Mitglieder</td>
+          <td>1</td>
+          <td>Bis zu 6</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="faq">
+    <div class="section-heading">
+      <div class="small">FRAGEN & ANTWORTEN</div>
+      <h2>Gut zu wissen.</h2>
+    </div>
+
+    <details>
+      <summary>Was ist Premium One?</summary>
+      <p>Premium One ist der persönliche ONLINEFM Premium-Zugang für ein Mitglied.</p>
+    </details>
+
+    <details>
+      <summary>Was ist Premium Familie?</summary>
+      <p>Premium Familie ist für bis zu sechs Mitglieder gedacht. Alle Mitglieder erhalten die werbefreie Premium-Nutzung.</p>
+    </details>
+
+    <details>
+      <summary>Was bedeutet werbefrei?</summary>
+      <p>Premium-Mitglieder sollen ONLINEFM ohne die regulären Werbeeinblendungen auf der Hörerseite nutzen können.</p>
+    </details>
+
+    <details>
+      <summary>Wann kann ich Premium buchen?</summary>
+      <p>Die Abos sind noch in Vorbereitung. Preise und Buchungsmöglichkeiten werden bekannt gegeben, sobald sie bereitstehen.</p>
+    </details>
+  </section>
+
+  <footer>
+    <div class="footer-brand">ONLINEFM PREMIUM</div>
+    Dein Radio. Deine Musik. Dein Erlebnis.
+    <br>
+    <a href="../listen.html">Zurück zu ONLINEFM</a>
+  </footer>
+
+</div>
+
+</body>
+</html>
