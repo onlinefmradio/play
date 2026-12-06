@@ -78,7 +78,31 @@ output{color:var(--green);font-weight:bold;float:right}
 .mic-warning.warn{background:#30291a;color:#f2d48a;border-color:#80652d}
 .mic-warning.danger{background:#301b1e;color:#ff9da3;border-color:#713b40}
 .saveStatus{font-size:10px;color:var(--green);margin-top:8px}
-footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
+
+/* TALK-LEITUNG */
+.talk-status{
+ display:flex;align-items:center;gap:8px;
+ padding:10px;background:#111713;border:1px solid var(--border);
+ border-radius:7px;margin:9px 0;
+}
+.talk-dot{
+ width:10px;height:10px;border-radius:50%;
+ background:var(--red);box-shadow:0 0 10px #ff626b66;flex:none;
+}
+.talk-dot.open{
+ background:var(--green);box-shadow:0 0 10px #42e69b88;
+}
+.talk-person{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:8px;padding:9px;margin:6px 0;
+ background:#111713;border:1px solid var(--border);border-radius:7px;
+ font-size:11px;
+}
+.talk-person span{min-width:0;overflow-wrap:anywhere}
+.talk-empty{
+ padding:12px;background:#111713;border:1px dashed var(--border);
+ border-radius:7px;color:var(--muted);font-size:11px;text-align:center;
+}
 @media(max-width:950px){.c4,.c6{grid-column:span 6}.container{padding:12px}}
 @media(max-width:600px){.container{padding:10px}.grid{gap:8px;margin-top:10px}.card{padding:11px}.c4,.c6,.c12{grid-column:span 12}header{padding:0 12px}.logo{font-size:17px}}
 </style>
@@ -233,6 +257,65 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
    <p>Die Sounds werden direkt in deinen Sendemix eingespeist.</p>
   </section>
 
+  <!-- TALK-LEITUNG -->
+  <section class="card c6" id="talkCard">
+   <h2>🎙️ Talk-Leitung</h2>
+
+   <div class="talk-status">
+    <div class="talk-dot" id="talkDot"></div>
+    <div>
+     <strong id="talkStatusText">LEITUNG GESCHLOSSEN</strong>
+     <div class="small" id="talkStatusSub">Niemand kann gerade anrufen.</div>
+    </div>
+   </div>
+
+   <div class="statrow">
+    <div class="stat">
+     <span class="small">Aktuelle Teilnehmer</span>
+     <strong id="talkParticipants">0</strong>
+    </div>
+    <div class="stat">
+     <span class="small">Wartende Anfragen</span>
+     <strong id="talkRequests">0</strong>
+    </div>
+    <div class="stat">
+     <span class="small">Maximal erlaubt</span>
+     <strong id="talkMaximum">1</strong>
+    </div>
+   </div>
+
+   <label>Maximale Anzahl an Talk-Gästen</label>
+   <select id="talkMax">
+    <option value="0">0 – Niemand</option>
+    <option value="1" selected>1 – Standard</option>
+    <option value="2">2 Personen</option>
+    <option value="3">3 Personen</option>
+    <option value="4">4 Personen</option>
+    <option value="5">5 Personen</option>
+   </select>
+
+   <button class="btn primary" id="talkOpenBtn">🎙️ TALK-LEITUNG ÖFFNEN</button>
+   <button class="btn danger" id="talkCloseBtn" disabled>LEITUNG SCHLIESSEN</button>
+
+   <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px">
+    <h3>Eingehende Anfragen</h3>
+    <div id="talkRequestList" class="talk-empty">
+     Noch keine Talk-Anfragen.
+    </div>
+   </div>
+
+   <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px">
+    <h3>Aktive Talk-Gäste</h3>
+    <div id="talkGuestList" class="talk-empty">
+     Noch niemand ist zugeschaltet.
+    </div>
+   </div>
+
+   <div class="notice">
+    Die Talk-Leitung ist standardmäßig geschlossen. Du entscheidest, wann Anfragen angenommen werden und wie viele Gäste gleichzeitig teilnehmen dürfen.
+   </div>
+  </section>
+
   <section class="card c6">
    <h2>Sendungsinformationen</h2>
    <label>Sendungstitel</label><input id="showTitle" type="text" placeholder="ONLINEFM Abendshow">
@@ -257,7 +340,7 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>
-"use strict";
+ "use strict";
 
 /* SUPABASE */
 
@@ -313,6 +396,14 @@ let listenerConnections=new Map(),activeCalls=new Map();
 let safetyReduction=0,lastSafetyAdjustment=0,lastClipWarning=0,lastRawPeak=0;
 let accessCheckInProgress=false;
 let outputFrame=null;
+
+/* TALK-LEITUNG */
+
+let talkOpen=false;
+let talkMaximum=1;
+let talkRequests=new Map();
+let talkGuests=new Map();
+let talkPendingCalls=new Map();
 
 /* INDEXEDDB */
 
@@ -1404,7 +1495,6 @@ async function startSongTransition(){
 
  if(!sound)return;
 
- // Streams mit unbekannter Laufzeit können nicht exakt geplant werden.
  if(songs[current].stream||!Number.isFinite(activeAudio.duration)){
   return;
  }
@@ -1428,7 +1518,6 @@ async function startSongTransition(){
   return;
  }
 
- // Während des Ladens könnte der Titel manuell gewechselt worden sein.
  if(transitionStarted||current<0||!transitionEnabled)return;
 
  const generation=++transitionGeneration;
@@ -1449,7 +1538,6 @@ async function startSongTransition(){
   source.connect(soundGain);
   transitionSource=source;
 
-  // Nächsten Titel vorbereiten, während der Übergangssound läuft.
   nextAudio.pause();
   nextAudio.src=nextSong.url;
   nextAudio.load();
@@ -1460,7 +1548,6 @@ async function startSongTransition(){
    transitionSource=null;
    transitionTimer=null;
 
-   // Der neue Titel läuft bereits. Jetzt wird er zum aktiven Player.
    current=nextIndex;
    swapAudioPlayers();
 
@@ -1475,10 +1562,8 @@ async function startSongTransition(){
    sendMetadata();
   };
 
-  // Übergangssound sofort starten.
   source.start();
 
-  // Das nächste Lied startet, wenn der Übergangssound noch 2 Sekunden hat.
   const delay=Math.max(0,(sound.buffer.duration-2)*1000);
 
   transitionTimer=setTimeout(async()=>{
@@ -1491,7 +1576,6 @@ async function startSongTransition(){
 
     if(generation!==transitionGeneration||!transitionStarted)return;
 
-    // Titelinformationen wechseln bereits mit dem Start des neuen Liedes.
     current=nextIndex;
     updateCurrent();
     renderPlaylist();
@@ -1646,6 +1730,325 @@ function sendMetadata(){
  });
 });
 
+/* TALK-LEITUNG – MODERATOR-STEUERUNG */
+
+function talkSend(conn,data){
+ if(conn&&conn.open){
+  try{conn.send(data)}catch(e){console.warn("Talk-Nachricht:",e)}
+ }
+}
+
+function talkUpdateUI(){
+ $("talkDot").classList.toggle("open",talkOpen);
+ $("talkStatusText").textContent=talkOpen?"TALK-LEITUNG GEÖFFNET":"LEITUNG GESCHLOSSEN";
+ $("talkStatusSub").textContent=talkOpen
+  ?"Hörer können Talk-Anfragen senden."
+  :"Niemand kann gerade anrufen.";
+
+ $("talkOpenBtn").disabled=talkOpen;
+ $("talkCloseBtn").disabled=!talkOpen;
+ $("talkMax").disabled=!talkOpen;
+
+ $("talkParticipants").textContent=talkGuests.size;
+ $("talkRequests").textContent=talkRequests.size;
+ $("talkMaximum").textContent=talkMaximum;
+
+ renderTalkRequests();
+ renderTalkGuests();
+}
+
+function renderTalkRequests(){
+ const box=$("talkRequestList");
+ box.innerHTML="";
+
+ if(!talkRequests.size){
+  box.className="talk-empty";
+  box.textContent="Noch keine Talk-Anfragen.";
+  return;
+ }
+
+ box.className="";
+
+ for(const [id,item] of talkRequests){
+  const row=document.createElement("div");
+  row.className="talk-person";
+
+  const name=document.createElement("span");
+  name.textContent=item.name||"Unbekannter Hörer";
+
+  const actions=document.createElement("div");
+
+  const accept=document.createElement("button");
+  accept.className="btn primary";
+  accept.textContent="ANNEHMEN";
+  accept.onclick=()=>acceptTalkRequest(id);
+
+  const reject=document.createElement("button");
+  reject.className="btn danger";
+  reject.textContent="ABLEHNEN";
+  reject.onclick=()=>rejectTalkRequest(id);
+
+  actions.append(accept,reject);
+  row.append(name,actions);
+  box.appendChild(row);
+ }
+}
+
+function renderTalkGuests(){
+ const box=$("talkGuestList");
+ box.innerHTML="";
+
+ if(!talkGuests.size){
+  box.className="talk-empty";
+  box.textContent="Noch niemand ist zugeschaltet.";
+  return;
+ }
+
+ box.className="";
+
+ for(const [id,guest] of talkGuests){
+  const row=document.createElement("div");
+  row.className="talk-person";
+
+  const name=document.createElement("span");
+  name.textContent=guest.name||"Talk-Gast";
+
+  const remove=document.createElement("button");
+  remove.className="btn danger";
+  remove.textContent="TRENNEN";
+  remove.onclick=()=>removeTalkGuest(id);
+
+  row.append(name,remove);
+  box.appendChild(row);
+ }
+}
+
+function openTalkLine(){
+ if(talkOpen)return;
+
+ talkMaximum=Number($("talkMax").value);
+
+ if(talkMaximum<=0){
+  alert("Bitte stelle mindestens einen Talk-Platz ein.");
+  return;
+ }
+
+ talkOpen=true;
+ talkUpdateUI();
+
+ // Hörer werden über die bestehende PeerJS-Verbindung informiert.
+ for(const conn of listenerConnections.values()){
+  talkSend(conn,{
+   type:"talk-status",
+   open:true,
+   maximum:talkMaximum,
+   current:talkGuests.size
+  });
+ }
+}
+
+function closeTalkLine(){
+ talkOpen=false;
+
+ // Wartende Anfragen ablehnen.
+ for(const [id,item] of talkRequests){
+  talkSend(item.conn,{type:"talk-rejected",reason:"Die Talk-Leitung wurde geschlossen."});
+ }
+ talkRequests.clear();
+
+ // Alle aktiven Gäste trennen.
+ for(const [id,guest] of talkGuests){
+  talkSend(guest.conn,{type:"talk-closed"});
+  if(guest.call){
+   try{guest.call.close()}catch(e){}
+  }
+  if(guest.source){
+   try{guest.source.disconnect()}catch(e){}
+  }
+  if(guest.audio){
+   try{
+    guest.audio.pause();
+    guest.audio.srcObject=null;
+   }catch(e){}
+  }
+ }
+ talkGuests.clear();
+
+ // Auch noch wartende eingehende PeerJS-Anrufe schließen.
+ for(const call of talkPendingCalls.values()){
+  try{call.close()}catch(e){}
+ }
+ talkPendingCalls.clear();
+
+ talkUpdateUI();
+
+ for(const conn of listenerConnections.values()){
+  talkSend(conn,{
+   type:"talk-status",
+   open:false,
+   maximum:talkMaximum,
+   current:0
+  });
+ }
+}
+
+function receiveTalkRequest(conn,data){
+ if(!talkOpen){
+  talkSend(conn,{type:"talk-rejected",reason:"Die Talk-Leitung ist geschlossen."});
+  return;
+ }
+
+ if(talkMaximum<=0||talkGuests.size>=talkMaximum){
+  talkSend(conn,{type:"talk-rejected",reason:"Alle Talk-Plätze sind belegt."});
+  return;
+ }
+
+ if(talkRequests.has(conn.peer)||talkGuests.has(conn.peer))return;
+
+ talkRequests.set(conn.peer,{
+  conn,
+  name:String(data.name||"Hörer").slice(0,40),
+  requestedAt:Date.now()
+ });
+
+ talkUpdateUI();
+}
+
+function acceptTalkRequest(id){
+ const request=talkRequests.get(id);
+ if(!request)return;
+
+ if(!talkOpen||talkGuests.size>=talkMaximum){
+  rejectTalkRequest(id);
+  return;
+ }
+
+ const call=talkPendingCalls.get(id);
+
+ if(!call){
+  talkSend(request.conn,{
+   type:"talk-rejected",
+   reason:"Die Audioverbindung ist nicht verfügbar. Bitte erneut anfragen."
+  });
+  talkRequests.delete(id);
+  talkUpdateUI();
+  return;
+ }
+
+ if(!micStream){
+  alert("Bitte aktiviere zuerst dein Mikrofon, damit du mit dem Gast sprechen kannst.");
+  return;
+ }
+
+ // Der DJ sendet sein Mikrofon an den angenommenen Gast.
+ try{
+  call.answer(micStream);
+
+  const guest={
+   conn:request.conn,
+   name:request.name,
+   call,
+   source:null,
+   audio:null
+  };
+
+  talkGuests.set(id,guest);
+  talkRequests.delete(id);
+  talkPendingCalls.delete(id);
+
+  talkSend(request.conn,{
+   type:"talk-accepted",
+   name:guest.name
+  });
+
+  call.on("stream",stream=>{
+   if(!talkGuests.has(id))return;
+
+   // Das Mikrofon des Gastes wird in den Sendemix eingespeist.
+   ensureAudio();
+
+   const source=audioContext.createMediaStreamSource(stream);
+   source.connect(soundGain);
+   guest.source=source;
+  });
+
+  call.on("close",()=>removeTalkGuest(id,false));
+  call.on("error",()=>removeTalkGuest(id,false));
+
+  talkUpdateUI();
+
+ }catch(e){
+  console.error("Talk-Annahme fehlgeschlagen:",e);
+  alert("Der Talk-Gast konnte nicht zugeschaltet werden: "+e.message);
+ }
+}
+
+function rejectTalkRequest(id){
+ const request=talkRequests.get(id);
+ if(!request)return;
+
+ talkSend(request.conn,{
+  type:"talk-rejected",
+  reason:"Deine Talk-Anfrage wurde abgelehnt."
+ });
+
+ const call=talkPendingCalls.get(id);
+ if(call){
+  try{call.close()}catch(e){}
+  talkPendingCalls.delete(id);
+ }
+
+ talkRequests.delete(id);
+ talkUpdateUI();
+}
+
+function removeTalkGuest(id,notify=true){
+ const guest=talkGuests.get(id);
+ if(!guest)return;
+
+ if(notify){
+  talkSend(guest.conn,{type:"talk-removed"});
+ }
+
+ if(guest.call){
+  try{guest.call.close()}catch(e){}
+ }
+
+ if(guest.source){
+  try{guest.source.disconnect()}catch(e){}
+ }
+
+ if(guest.audio){
+  try{
+   guest.audio.pause();
+   guest.audio.srcObject=null;
+  }catch(e){}
+ }
+
+ talkGuests.delete(id);
+ talkUpdateUI();
+}
+
+$("talkOpenBtn").onclick=openTalkLine;
+$("talkCloseBtn").onclick=closeTalkLine;
+
+$("talkMax").addEventListener("change",()=>{
+ talkMaximum=Number($("talkMax").value);
+ $("talkMaximum").textContent=talkMaximum;
+
+ // Wird das Limit unter die aktuelle Anzahl gesenkt,
+ // werden keine bestehenden Gäste automatisch getrennt.
+ // Neue Anfragen werden bis zum freien Platz abgewiesen.
+ for(const conn of listenerConnections.values()){
+  talkSend(conn,{
+   type:"talk-status",
+   open:talkOpen,
+   maximum:talkMaximum,
+   current:talkGuests.size
+  });
+ }
+});
+
 /* PEERJS */
 
 function updateListenerCount(){
@@ -1690,22 +2093,83 @@ function initPeer(){
    listenerConnections.set(conn.peer,conn);
    updateListenerCount();
    try{conn.send(metadata())}catch(e){}
+
+   // Talk-Status beim Verbinden mitsenden.
+   talkSend(conn,{
+    type:"talk-status",
+    open:talkOpen,
+    maximum:talkMaximum,
+    current:talkGuests.size
+   });
+
    if(isLive)callListener(conn);
   });
 
   conn.on("data",data=>{
-   if(data&&data.type==="listen")callListener(conn);
+   if(!data||typeof data!=="object")return;
+
+   if(data.type==="listen")callListener(conn);
+
+   // Talk-Anfrage vom Hörer.
+   if(data.type==="talk-request"){
+    receiveTalkRequest(conn,data);
+   }
+
+   // Hörer hat Talk-Anfrage abgebrochen.
+   if(data.type==="talk-cancel"){
+    talkRequests.delete(conn.peer);
+
+    const pending=talkPendingCalls.get(conn.peer);
+    if(pending){
+     try{pending.close()}catch(e){}
+     talkPendingCalls.delete(conn.peer);
+    }
+
+    talkUpdateUI();
+   }
+
+   // Hörer hat seine Talk-Verbindung beendet.
+   if(data.type==="talk-leave"){
+    removeTalkGuest(conn.peer);
+    talkRequests.delete(conn.peer);
+    talkUpdateUI();
+   }
   });
 
   conn.on("close",()=>{
    listenerConnections.delete(conn.peer);
+
    const call=activeCalls.get(conn.peer);
    if(call)call.close();
    activeCalls.delete(conn.peer);
+
+   talkRequests.delete(conn.peer);
+   removeTalkGuest(conn.peer,false);
+
+   const pending=talkPendingCalls.get(conn.peer);
+   if(pending){
+    try{pending.close()}catch(e){}
+    talkPendingCalls.delete(conn.peer);
+   }
+
+   talkUpdateUI();
    updateListenerCount();
   });
 
   conn.on("error",e=>console.warn("Listener-Verbindung:",e));
+ });
+
+ // Eingehender Audioanruf eines Talk-Gastes.
+ peer.on("call",call=>{
+  const id=call.peer;
+
+  if(!talkOpen||!talkRequests.has(id)||talkMaximum<=0||talkGuests.size>=talkMaximum){
+   try{call.close()}catch(e){}
+   return;
+  }
+
+  talkPendingCalls.set(id,call);
+  talkUpdateUI();
  });
 
  peer.on("error",err=>{
@@ -1790,6 +2254,9 @@ async function startBroadcast(){
 
 async function stopBroadcast(){
  isLive=false;
+
+ // Talk-Leitung ebenfalls schließen.
+ closeTalkLine();
 
  for(const call of activeCalls.values()){
   try{call.close()}catch(e){}
@@ -1903,6 +2370,11 @@ async function refreshAccess(){
   applyMixer();
   await decodeSounds();
 
+  // Talk-Leitung startet bei jedem Laden geschlossen.
+  talkOpen=false;
+  talkMaximum=Number($("talkMax").value)||1;
+  talkUpdateUI();
+
  }catch(e){
   $("gateTitle").textContent="Verbindungsfehler";
   $("gateMessage").textContent=e.message||"Supabase konnte nicht erreicht werden.";
@@ -1966,6 +2438,9 @@ navigator.mediaDevices?.addEventListener?.("devicechange",loadMicrophones);
 window.addEventListener("pagehide",()=>{
  clearTimeout(saveTimer);
  saveStudio();
+
+ // Talk-Leitung beim Verlassen schließen.
+ closeTalkLine();
 
  if(isLive){
   publishLiveStatus(false).catch(()=>{});
