@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -1545,7 +1544,480 @@ async function startSongTransition(){
   cancelTransition();
  }
 }
- ue;
+ /* SOUNDBOARD */
+
+async function decodeSounds(){
+ if(!sounds.length)return;
+
+ ensureAudio();
+
+ for(const sound of sounds){
+  if(sound.buffer||!sound.blob)continue;
+
+  try{
+   const data=await sound.blob.arrayBuffer();
+   sound.buffer=await audioContext.decodeAudioData(data);
+  }catch(e){
+   console.warn("Sound konnte nicht dekodiert werden:",sound.name,e);
+  }
+ }
+
+ updateTransitionInfo();
+}
+
+function renderSounds(){
+ const box=$("soundboard");
+ box.innerHTML="";
+
+ if(!sounds.length){
+  box.textContent="Noch keine Sounds geladen.";
+  updateTransitionOptions();
+  return;
+ }
+
+ sounds.forEach((sound,i)=>{
+  const wrapper=document.createElement("div");
+  wrapper.style.position="relative";
+
+  const button=document.createElement("button");
+  button.className="soundkey";
+  button.style.width="100%";
+  button.textContent=sound.name.length>16?sound.name.slice(0,15)+"…":sound.name;
+
+  const small=document.createElement("small");
+  small.textContent="SOUND "+(i+1);
+  button.appendChild(small);
+
+  button.onclick=()=>playSound(i);
+
+  const remove=document.createElement("button");
+  remove.textContent="×";
+  remove.title="Sound entfernen";
+  remove.style.position="absolute";
+  remove.style.top="2px";
+  remove.style.right="3px";
+  remove.style.background="transparent";
+  remove.style.border="0";
+  remove.style.color="white";
+  remove.onclick=e=>{
+   e.stopPropagation();
+
+   const removedIndex=i;
+
+   if(transitionSoundIndex===removedIndex){
+    cancelTransition();
+    transitionSoundIndex=-1;
+    transitionEnabled=false;
+    transitionSwitch.set(false);
+   }else if(transitionSoundIndex>removedIndex){
+    transitionSoundIndex--;
+   }
+
+   sounds.splice(i,1);
+   renderSounds();
+   saveStudio();
+  };
+
+  wrapper.append(button,remove);
+  box.appendChild(wrapper);
+ });
+
+ updateTransitionOptions();
+}
+
+async function playSound(i){
+ const sound=sounds[i];
+ if(!sound)return;
+
+ ensureAudio();
+
+ if(!sound.buffer){
+  try{
+   sound.buffer=await audioContext.decodeAudioData(await sound.blob.arrayBuffer());
+  }catch(e){
+   alert("Dieser Sound konnte nicht abgespielt werden.");
+   return;
+  }
+ }
+
+ const source=audioContext.createBufferSource();
+ source.buffer=sound.buffer;
+ source.connect(soundGain);
+ source.start();
+}
+
+/* SHOWSOUNDS – HINTERGRUNDMUSIK MIT WEICHEM EIN- UND AUSBLENDEN */
+
+async function decodeShowSounds(){
+ if(!showSounds.length)return;ensureAudio();
+ for(const sound of showSounds){if(sound.buffer||!sound.blob)continue;try{sound.buffer=await audioContext.decodeAudioData(await sound.blob.arrayBuffer());}catch(e){console.warn("Showsound konnte nicht dekodiert werden:",sound.name,e);}}
+}
+function renderShowSounds(){
+ const box=$("showSoundboard");if(!box)return;box.innerHTML="";
+ if(!showSounds.length){box.textContent="Noch keine Showsounds geladen.";return;}
+ showSounds.forEach((sound,i)=>{
+  const wrapper=document.createElement("div");wrapper.style.position="relative";
+  const button=document.createElement("button");button.className="soundkey show-soundkey"+(activeShowSounds.has(i)?" playing":"");button.style.width="100%";
+  button.textContent=sound.name.length>17?sound.name.slice(0,16)+"…":sound.name;
+  const small=document.createElement("small");small.textContent=activeShowSounds.has(i)?"● LÄUFT · KLICK ZUM STOPPEN":"▶ STARTEN";button.appendChild(small);button.onclick=()=>toggleShowSound(i);
+  const remove=document.createElement("button");remove.textContent="×";remove.title="Showsound entfernen";remove.style.position="absolute";remove.style.top="2px";remove.style.right="3px";remove.style.background="transparent";remove.style.border="0";remove.style.color="white";
+  remove.onclick=e=>{e.stopPropagation();stopShowSound(i,true);showSounds.splice(i,1);const remapped=new Map();for(const [oldIndex,entry] of activeShowSounds){if(oldIndex<i)remapped.set(oldIndex,entry);else if(oldIndex>i)remapped.set(oldIndex-1,entry);}activeShowSounds=remapped;renderShowSounds();saveStudio();};
+  wrapper.append(button,remove);box.appendChild(wrapper);
+ });
+}
+async function toggleShowSound(i){
+ const sound=showSounds[i];if(!sound)return;ensureAudio();await audioContext.resume();
+ const entry=activeShowSounds.get(i);
+ if(entry){
+  const now=audioContext.currentTime;
+  entry.gain.gain.cancelScheduledValues(now);
+  entry.gain.gain.setValueAtTime(entry.gain.gain.value,now);
+  if(entry.stopping){
+   entry.gain.gain.linearRampToValueAtTime(1,now+.45);
+   entry.stopping=false;
+   try{entry.source.stop(now+3600);}catch(e){}
+  }else{
+   entry.gain.gain.linearRampToValueAtTime(0,now+.55);
+   entry.stopping=true;
+   try{entry.source.stop(now+.6);}catch(e){}
+  }
+  renderShowSounds();return;
+ }
+ if(!sound.buffer){try{sound.buffer=await audioContext.decodeAudioData(await sound.blob.arrayBuffer());}catch(e){alert("Dieser Showsound konnte nicht geladen werden.");return;}}
+ const source=audioContext.createBufferSource(),gain=audioContext.createGain();source.buffer=sound.buffer;source.loop=true;source.connect(gain);gain.connect(showSoundGain);
+ const now=audioContext.currentTime;gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(1,now+.8);
+ const active={source,gain,stopping:false};activeShowSounds.set(i,active);
+ source.onended=()=>{if(activeShowSounds.get(i)===active)activeShowSounds.delete(i);renderShowSounds();};source.start();renderShowSounds();
+}
+function stopShowSound(i,immediate=false){
+ const entry=activeShowSounds.get(i);if(!entry)return;activeShowSounds.delete(i);
+ try{if(immediate){entry.source.stop();return;}const now=audioContext.currentTime;entry.gain.gain.cancelScheduledValues(now);entry.gain.gain.setValueAtTime(entry.gain.gain.value,now);entry.gain.gain.linearRampToValueAtTime(0,now+.45);entry.source.stop(now+.5);}catch(e){}
+}
+
+/* SENDUNGSINFORMATIONEN */
+
+function metadata(){
+ return{
+  type:"metadata",
+  title:$("showTitle").value||"ONLINEFM",
+  dj:$("djName").value||"ONLINEFM DJ",
+  artist:"ONLINEFM",
+  description:$("showDescription").value||"",
+  playlist:songs.slice(current>=0?current:0).slice(0,6).map(s=>({
+   title:s.name,
+   artist:"ONLINEFM"
+  }))
+ };
+}
+
+function sendMetadata(){
+ const data=metadata();
+
+ for(const conn of listenerConnections.values()){
+  if(conn.open)try{conn.send(data)}catch(e){}
+ }
+}
+
+["showTitle","djName","showDescription"].forEach(id=>{
+ $(id).addEventListener("input",()=>{
+  sendMetadata();
+  scheduleSaveStudio();
+ });
+});
+
+/* PEERJS */
+
+function updateListenerCount(){
+ $("listeners").textContent=listenerConnections.size;
+}
+
+function callListener(conn){
+ if(!isLive||!mixedStream||!conn.open||activeCalls.has(conn.peer))return;
+
+ const call=peer.call(conn.peer,mixedStream,{
+  metadata:{type:"onlinefm-audio"}
+ });
+
+ if(!call)return;
+
+ activeCalls.set(conn.peer,call);
+ call.on("close",()=>activeCalls.delete(conn.peer));
+ call.on("error",()=>activeCalls.delete(conn.peer));
+}
+
+function initPeer(){
+ if(peer)return;
+
+ if(typeof Peer==="undefined"){
+  $("peerStatus").textContent="FEHLER";
+  $("serverNotice").textContent="PeerJS konnte nicht geladen werden.";
+  return;
+ }
+
+ peer=new Peer();
+
+ peer.on("open",id=>{
+  peerId=id;
+  $("peerStatus").textContent="VERBUNDEN";
+  $("connection").textContent="BEREIT";
+  $("listenerLink").value=new URL("listen.html",location.href).toString();
+  $("serverNotice").textContent="Verbindung bereit. Der öffentliche Link ist bereit.";
+ });
+
+ peer.on("connection",conn=>{
+  conn.on("open",()=>{
+   listenerConnections.set(conn.peer,conn);
+   updateListenerCount();
+   try{conn.send(metadata())}catch(e){}
+   if(isLive)callListener(conn);
+  });
+
+  conn.on("data",data=>{
+   if(data&&data.type==="listen")callListener(conn);
+  });
+
+  conn.on("close",()=>{
+   listenerConnections.delete(conn.peer);
+   const call=activeCalls.get(conn.peer);
+   if(call)call.close();
+   activeCalls.delete(conn.peer);
+   updateListenerCount();
+  });
+
+  conn.on("error",e=>console.warn("Listener-Verbindung:",e));
+ });
+
+ peer.on("error",err=>{
+  $("peerStatus").textContent="FEHLER";
+  $("serverNotice").textContent="PeerJS: "+err.message;
+ });
+
+ peer.on("disconnected",()=>{
+  $("peerStatus").textContent="GETRENNT";
+  $("connection").textContent="GETRENNT";
+ });
+}
+
+/* LIVE STATUS */
+
+async function publishLiveStatus(live){
+ const row={
+  id:1,
+  peer_id:live?peerId:null,
+  is_live:live,
+  title:$("showTitle").value||"ONLINEFM",
+  dj_name:$("djName").value||"ONLINEFM DJ",
+  description:$("showDescription").value||"",
+  updated_at:new Date().toISOString()
+ };
+
+ const {error}=await supabaseClient.from("radio_live").upsert(row,{onConflict:"id"});
+ if(error)throw error;
+}
+
+async function startBroadcast(){
+ if(isLive)return;
+
+ if(!peerId){
+  alert("PeerJS-Verbindung ist noch nicht bereit.");
+  return;
+ }
+
+ if(!micStream){
+  alert("Bitte aktiviere zuerst dein Mikrofon.");
+  return;
+ }
+
+ if(current===-1){
+  alert("Bitte lade Musik hoch und wähle einen Titel.");
+  return;
+ }
+
+ if(lastRawPeak>=.98){
+  if(!confirm("Dein Mikrofoneingang ist kritisch laut. Reduziere zuerst den Gerätepegel. Trotzdem fortfahren?"))return;
+ }
+
+ try{
+  ensureAudio();
+  await audioContext.resume();
+  if(activeAudio.paused)await activeAudio.play();
+
+  await publishLiveStatus(true);
+
+  isLive=true;
+
+  $("broadcastStatus").textContent="ON AIR";
+  $("broadcastStatus").className="status live";
+  $("broadcastText").textContent="Du sendest live an deine Hörer.";
+  $("statStatus").textContent="LIVE";
+  $("audioStatus").textContent="SENDEN";
+  $("studioDisplay").innerHTML="● ON AIR<br>ÜBERTRAGUNG AKTIV";
+  $("startBtn").disabled=true;
+  $("stopBtn").disabled=false;
+  $("serverNotice").textContent="ONLINEFM ist live.";
+
+  sendMetadata();
+  for(const conn of listenerConnections.values())callListener(conn);
+
+  updateOutputMeter();
+ }catch(e){
+  alert("Sendestart fehlgeschlagen: "+e.message);
+  isLive=false;
+  try{await publishLiveStatus(false)}catch(ignore){}
+ }
+}
+
+async function stopBroadcast(){
+ isLive=false;
+
+ for(const call of activeCalls.values()){
+  try{call.close()}catch(e){}
+ }
+ activeCalls.clear();
+
+ try{await publishLiveStatus(false)}catch(e){console.error(e)}
+
+ if(outputFrame)cancelAnimationFrame(outputFrame);
+ outputFrame=null;
+
+ $("outputMeter").style.width="0";
+ $("outputMeterBox").className="meter";
+ $("broadcastStatus").textContent="OFF AIR";
+ $("broadcastStatus").className="status";
+ $("broadcastText").textContent="Du sendest momentan nicht.";
+ $("statStatus").textContent="OFF AIR";
+ $("audioStatus").textContent="BEREIT";
+ $("studioDisplay").innerHTML="SYSTEM BEREIT<br>WARTEN AUF SENDUNG";
+ $("startBtn").disabled=false;
+ $("stopBtn").disabled=true;
+ $("serverNotice").textContent="Die Sendung wurde beendet.";
+}
+
+$("startBtn").onclick=startBroadcast;
+$("stopBtn").onclick=stopBroadcast;
+
+function updateOutputMeter(){
+ if(!isLive||!outputAnalyser)return;
+
+ const data=new Uint8Array(outputAnalyser.frequencyBinCount);
+ outputAnalyser.getByteFrequencyData(data);
+
+ const avg=data.reduce((a,b)=>a+b,0)/data.length;
+ const level=Math.min(100,avg*1.8);
+
+ $("outputMeter").style.width=level+"%";
+ $("outputMeterBox").className=level>85?"meter warning":"meter";
+
+ outputFrame=requestAnimationFrame(updateOutputMeter);
+}
+
+$("copyLink").onclick=async()=>{
+ const link=$("listenerLink").value;
+ if(!link)return;
+
+ try{
+  await navigator.clipboard.writeText(link);
+  alert("Hörerlink kopiert!");
+ }catch(e){
+  $("listenerLink").select();
+  alert("Bitte den Link manuell kopieren.");
+ }
+};
+
+/* GITHUB LOGIN / DJ-WHITELIST */
+
+async function refreshAccess(){
+ if(accessCheckInProgress)return;
+ accessCheckInProgress=true;
+
+ $("studio").style.display="none";
+ $("footer").style.display="none";
+ $("gate").style.display="block";
+
+ try{
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error)throw error;
+
+  if(!data.session){
+   $("loginBtn").textContent="Mit GitHub anmelden";
+   $("headerStatus").textContent="Nicht angemeldet";
+   $("gateTitle").textContent="Willkommen bei ONLINEFM";
+   $("gateMessage").textContent="Melde dich mit deinem freigeschalteten GitHub-Konto an.";
+   return;
+  }
+
+  $("loginBtn").textContent="Abmelden";
+  $("headerStatus").textContent="DJ wird geprüft";
+
+  const {data:dj,error:djError}=await supabaseClient
+   .from("radio_djs")
+   .select("user_id")
+   .eq("user_id",data.session.user.id)
+   .maybeSingle();
+
+  if(djError){
+   $("gateTitle").textContent="Berechtigung nicht prüfbar";
+   $("gateMessage").textContent=djError.message;
+   $("headerStatus").textContent="Prüffehler";
+   return;
+  }
+
+  if(!dj){
+   $("gateTitle").textContent="Zugriff verweigert";
+   $("gateMessage").textContent="Dieses Konto ist nicht als DJ freigeschaltet.";
+   $("headerStatus").textContent="Nicht freigeschaltet";
+   return;
+  }
+
+  $("gate").style.display="none";
+  $("studio").style.display="block";
+  $("footer").style.display="block";
+  $("oauthStatus").textContent="FREIGESCHALTET";
+  $("headerStatus").textContent="DJ freigeschaltet";
+
+  initPeer();
+  loadMicrophones();
+  ensureAudio();
+  bindActiveAudioEvents();
+  applyMixer();
+  await decodeSounds();
+
+ }catch(e){
+  $("gateTitle").textContent="Verbindungsfehler";
+  $("gateMessage").textContent=e.message||"Supabase konnte nicht erreicht werden.";
+  $("headerStatus").textContent="Verbindungsfehler";
+  console.error(e);
+ }finally{
+  accessCheckInProgress=false;
+ }
+}
+
+$("loginBtn").onclick=async()=>{
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error){alert(error.message);return;}
+
+ if(data.session){
+  await supabaseClient.auth.signOut();
+  location.reload();
+ }else{
+  const {error:loginError}=await supabaseClient.auth.signInWithOAuth({
+   provider:"github",
+   options:{redirectTo:location.href.split("?")[0]}
+  });
+
+  if(loginError)alert(loginError.message);
+ }
+};
+
+supabaseClient.auth.onAuthStateChange(()=>{
+ setTimeout(refreshAccess,0);
+});
+ /* INITIALISIERUNG */
+
+async function initStudio(){
+ try{
+  db=await openDatabase();
+  dbReady=true;
 
   if(navigator.storage?.persist){
    navigator.storage.persist().then(granted=>{
