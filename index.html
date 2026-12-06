@@ -84,6 +84,16 @@ output{color:var(--green);font-weight:bold;float:right}
 .mic-warning.danger{background:#301b1e;color:#ff9da3;border-color:#713b40}
 .saveStatus{font-size:10px;color:var(--green);margin-top:8px}
 footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
+
+/* ONLINEFM TALK */
+.talk-status{display:flex;align-items:center;gap:9px;background:#111713;border:1px solid var(--border);border-radius:7px;padding:11px;margin:10px 0}
+.talk-dot{width:10px;height:10px;border-radius:50%;background:#737d75;flex:none}
+.talk-dot.open{background:var(--green);box-shadow:0 0 12px #42e69b88}
+.talk-request{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#111713;border:1px solid #354139;border-radius:7px;padding:10px;margin:8px 0}
+.talk-request span{flex:1;min-width:100px;font-size:12px}
+.talk-request small{display:block;color:var(--muted);margin-top:4px}
+.talk-empty{padding:12px;text-align:center;color:var(--muted);font-size:11px}
+
 @media(max-width:950px){.c4,.c6{grid-column:span 6}.container{padding:14px}}
 @media(max-width:760px){header{grid-template-columns:1fr auto;gap:8px;padding:10px 14px;min-height:unset}.header-clock{grid-column:1 / -1;grid-row:2;padding:4px 0 2px}.header-time{font-size:30px}.header-date{font-size:10px}.header-account{grid-column:2;grid-row:1}.logo{font-size:17px}.header-account .small{display:none}}
 @media(max-width:600px){.container{padding:12px}.grid{gap:9px;margin-top:12px}.card{padding:13px}.c4,.c6,.c12{grid-column:span 12}header{padding:9px 12px}.logo{font-size:16px}.logo span:last-child{font-size:8px!important}.header-time{font-size:28px}}
@@ -184,7 +194,8 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
    <div class="knob"><div class="dial"></div><div style="flex:1"><label>MASTER <output id="masterOut">70%</output></label><input id="master" type="range" min="0" max="100" value="70"></div></div>
    <div class="notice good">Der Sendemix besitzt einen zusätzlichen Ausgangs-Limiter.</div>
   </section>
-    <section class="card c6">
+
+  <section class="card c6">
    <h2>Wiedergabe</h2>
    <div class="display" id="nowPlaying">KEIN TITEL AUSGEWÄHLT</div>
    <h3 id="currentTitle">Kein Titel ausgewählt</h3>
@@ -231,7 +242,7 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
    <div class="playlist-scroll" id="playlist"><p>Noch keine Musik geladen.</p></div>
   </section>
 
-  <section class="card c4">
+  <section class="card c6">
    <h2>Soundboard</h2>
    <label class="dropzone" id="soundDrop">
     <strong>＋ Sounds hier hineinziehen</strong>
@@ -269,6 +280,38 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
    <input id="listenerLink" type="text" readonly placeholder="Wird geladen ...">
    <button class="btn primary" id="copyLink">LINK KOPIEREN</button>
    <p>Dieser Link bleibt gleich. Die Seite findet automatisch die aktuelle Sendung.</p>
+  </section>
+
+  <section class="card c6">
+   <h2>ONLINEFM Hörertelefon</h2>
+   <div class="talk-status">
+    <div class="talk-dot" id="talkDot"></div>
+    <div>
+     <strong id="talkStatus">TALK GESCHLOSSEN</strong>
+     <div class="small" id="talkStatusSub">Warte auf Sendestart.</div>
+    </div>
+   </div>
+   <div class="switchrow">
+    <span class="small">Hörertelefon öffnen</span>
+    <button class="switch" id="talkOpenSwitch" aria-label="Hörertelefon öffnen"></button>
+   </div>
+   <label>Maximale gleichzeitige Talk-Gäste</label>
+   <select id="talkMaximum">
+    <option value="1">1 Gast</option>
+    <option value="2">2 Gäste</option>
+    <option value="3">3 Gäste</option>
+    <option value="4">4 Gäste</option>
+   </select>
+   <div class="statrow" style="margin-top:12px">
+    <div class="stat"><span class="small">Aktive Gespräche</span><strong id="talkCount">0</strong></div>
+    <div class="stat"><span class="small">Wartende Anfragen</span><strong id="talkWaiting">0</strong></div>
+    <div class="stat"><span class="small">Talk-Plätze</span><strong id="talkCapacity">0 / 1</strong></div>
+   </div>
+   <label>Hörer-Anfragen</label>
+   <div id="talkQueue"><div class="talk-empty">Noch keine Talk-Anfragen.</div></div>
+   <div class="notice">
+    Hörer können eine Talk-Anfrage senden. Ihr Mikrofon wird erst nach deiner Annahme für das Gespräch freigegeben.
+   </div>
   </section>
 
  </div>
@@ -351,6 +394,16 @@ let listenerConnections=new Map(),activeCalls=new Map();
 let safetyReduction=0,lastSafetyAdjustment=0,lastClipWarning=0,lastRawPeak=0;
 let accessCheckInProgress=false;
 let outputFrame=null;
+
+/* ONLINEFM TALK-ZUSTAND */
+let talkOpen=false;
+let talkMaximum=1;
+let talkQueue=new Map();
+let talkCalls=new Map();
+let pendingTalkCalls=new Map();
+let talkMonitorAudios=new Map();
+let talkDestination=null;
+let talkOpenSwitch=null;
 
 /* INDEXEDDB */
 
@@ -607,7 +660,8 @@ function refreshRangeLabels(){
  $("compressorOut").textContent=
   ["","Leicht","Sanft","Mittel","Stark","Sehr stark"][$("compressor").value];
 }
- /* AUDIO-SYSTEM */
+
+/* AUDIO-SYSTEM */
 
 function ensureAudio(){
  if(!audioContext){
@@ -632,6 +686,11 @@ function ensureAudio(){
  if(!micGain)micGain=audioContext.createGain();
  if(!soundGain)soundGain=audioContext.createGain();
  if(!showSoundGain)showSoundGain=audioContext.createGain();
+
+ if(!talkDestination){
+  talkDestination=audioContext.createMediaStreamDestination();
+  micGain.connect(talkDestination);
+ }
 
  if(!masterGain){
   masterGain=audioContext.createGain();
@@ -944,6 +1003,7 @@ async function startMic(){
   updateMicMeter();
   loadMicrophones();
   saveStudio();
+  updateTalkDisplay();
 
  }catch(e){
   console.error(e);
@@ -953,6 +1013,8 @@ async function startMic(){
 }
 
 function stopMic(){
+ closeTalkLine();
+
  if(micStream)micStream.getTracks().forEach(t=>t.stop());
 
  disconnectMicProcessing();
@@ -1723,6 +1785,299 @@ function sendMetadata(){
  });
 });
 
+/* ONLINEFM TALK – DJ-STEUERUNG */
+
+function talkActiveCount(){
+ return talkCalls.size;
+}
+
+function talkWaitingCount(){
+ let count=0;
+ for(const item of talkQueue.values()){
+  if(item.status!=="active")count++;
+ }
+ return count;
+}
+
+function sendTalkStatus(conn){
+ const data={
+  type:"talk-status",
+  open:talkOpen,
+  maximum:talkMaximum,
+  current:talkActiveCount()
+ };
+
+ if(conn){
+  if(conn.open)try{conn.send(data)}catch(e){}
+  return;
+ }
+
+ for(const connection of listenerConnections.values()){
+  if(connection.open)try{connection.send(data)}catch(e){}
+ }
+}
+
+function updateTalkDisplay(){
+ const dot=$("talkDot");
+ const status=$("talkStatus");
+
+ dot.classList.toggle("open",talkOpen);
+ status.textContent=talkOpen?"TALK GEÖFFNET":"TALK GESCHLOSSEN";
+
+ $("talkStatusSub").textContent=
+  !isLive?"Warte auf Sendestart.":
+  !micStream?"Mikrofon nicht verfügbar.":
+  talkOpen?"Hörer können Talk-Anfragen senden.":"Hörertelefon ist geschlossen.";
+
+ $("talkCount").textContent=talkActiveCount();
+ $("talkWaiting").textContent=talkWaitingCount();
+ $("talkCapacity").textContent=talkActiveCount()+" / "+talkMaximum;
+
+ renderTalkQueue();
+ sendTalkStatus();
+}
+
+function renderTalkQueue(){
+ const box=$("talkQueue");
+ if(!box)return;
+
+ box.innerHTML="";
+
+ if(!talkQueue.size){
+  box.innerHTML='<div class="talk-empty">Noch keine Talk-Anfragen.</div>';
+  return;
+ }
+
+ for(const [peerId,item] of talkQueue){
+  const row=document.createElement("div");
+  row.className="talk-request";
+
+  const info=document.createElement("span");
+  info.textContent=item.name;
+
+  const sub=document.createElement("small");
+  sub.textContent=
+   item.status==="active"?"● IM GESPRÄCH":
+   pendingTalkCalls.has(peerId)?"● VERBINDUNG BEREIT":
+   "Wartet auf Verbindung";
+
+  info.appendChild(sub);
+
+  if(item.status!=="active"){
+   const accept=document.createElement("button");
+   accept.className="btn primary";
+   accept.textContent="ANNEHMEN";
+   accept.disabled=
+    !talkOpen||
+    !pendingTalkCalls.has(peerId)||
+    talkActiveCount()>=talkMaximum;
+
+   accept.onclick=()=>acceptTalk(peerId);
+   row.appendChild(info);
+   row.appendChild(accept);
+  }else{
+   const active=document.createElement("small");
+   active.textContent="Aktive Talk-Verbindung";
+   row.appendChild(info);
+   row.appendChild(active);
+  }
+
+  const remove=document.createElement("button");
+  remove.className="btn danger";
+  remove.textContent=item.status==="active"?"BEENDEN":"ABLEHNEN";
+  remove.onclick=()=>removeTalk(peerId,true);
+
+  row.appendChild(remove);
+  box.appendChild(row);
+ }
+}
+
+function acceptTalk(peerId){
+ const item=talkQueue.get(peerId);
+ const call=pendingTalkCalls.get(peerId);
+
+ if(!item||!call)return;
+
+ if(!talkOpen||!isLive||!micStream){
+  alert("Das Hörertelefon benötigt eine aktive Sendung und ein aktiviertes Mikrofon.");
+  return;
+ }
+
+ if(talkActiveCount()>=talkMaximum){
+  alert("Alle Talk-Plätze sind belegt.");
+  return;
+ }
+
+ if(!talkDestination){
+  alert("Die Talk-Audioverbindung ist noch nicht bereit.");
+  return;
+ }
+
+ try{
+  call.answer(talkDestination.stream);
+
+  item.status="active";
+  item.call=call;
+
+  pendingTalkCalls.delete(peerId);
+  talkCalls.set(peerId,call);
+
+  item.conn.send({type:"talk-accepted"});
+
+  call.on("stream",stream=>{
+   const monitor=new Audio();
+   monitor.autoplay=true;
+   monitor.playsInline=true;
+   monitor.srcObject=stream;
+
+   talkMonitorAudios.set(peerId,monitor);
+   monitor.play().catch(e=>{
+    console.warn("Talk-Monitor konnte nicht gestartet werden:",e);
+   });
+  });
+
+  call.on("close",()=>removeTalk(peerId,false));
+  call.on("error",e=>{
+   console.warn("Talk-Verbindung:",e);
+   removeTalk(peerId,false);
+  });
+
+  updateTalkDisplay();
+
+ }catch(e){
+  console.error("Talk-Annahme fehlgeschlagen:",e);
+  removeTalk(peerId,true);
+ }
+}
+
+function removeTalk(peerId,notify=false){
+ const item=talkQueue.get(peerId);
+ const call=talkCalls.get(peerId);
+ const pending=pendingTalkCalls.get(peerId);
+ const monitor=talkMonitorAudios.get(peerId);
+
+ if(notify&&item&&item.conn?.open){
+  try{
+   item.conn.send({
+    type:item.status==="active"?"talk-removed":"talk-rejected",
+    reason:"Der DJ hat die Anfrage beendet."
+   });
+  }catch(e){}
+ }
+
+ talkQueue.delete(peerId);
+ talkCalls.delete(peerId);
+ pendingTalkCalls.delete(peerId);
+ talkMonitorAudios.delete(peerId);
+
+ if(monitor){
+  try{
+   monitor.pause();
+   monitor.srcObject=null;
+  }catch(e){}
+ }
+
+ if(call){
+  try{call.close()}catch(e){}
+ }
+
+ if(pending&&pending!==call){
+  try{pending.close()}catch(e){}
+ }
+
+ updateTalkDisplay();
+}
+
+function handleTalkData(conn,data){
+ if(!data||typeof data.type!=="string")return;
+
+ if(data.type==="talk-request"){
+  if(!talkOpen||!isLive||!micStream){
+   try{
+    conn.send({
+     type:"talk-rejected",
+     reason:"Das Hörertelefon ist momentan nicht verfügbar."
+    });
+   }catch(e){}
+   return;
+  }
+
+  if(talkQueue.has(conn.peer))return;
+
+  const name=String(data.name||"Hörer").slice(0,40);
+
+  talkQueue.set(conn.peer,{
+   name:name||"Hörer",
+   conn,
+   status:"waiting",
+   call:null
+  });
+
+  try{conn.send({type:"talk-waiting"})}catch(e){}
+
+  updateTalkDisplay();
+  return;
+ }
+
+ if(data.type==="talk-cancel"||data.type==="talk-leave"){
+  removeTalk(conn.peer,false);
+  return;
+ }
+}
+
+function closeTalkLine(){
+ talkOpen=false;
+
+ for(const item of talkQueue.values()){
+  if(item.conn?.open){
+   try{item.conn.send({type:"talk-closed"})}catch(e){}
+  }
+ }
+
+ for(const peerId of [...talkQueue.keys()]){
+  removeTalk(peerId,false);
+ }
+
+ for(const call of pendingTalkCalls.values()){
+  try{call.close()}catch(e){}
+ }
+
+ pendingTalkCalls.clear();
+
+ if(talkOpenSwitch)talkOpenSwitch.set(false);
+
+ updateTalkDisplay();
+}
+
+talkOpenSwitch=toggleSwitch("talkOpenSwitch",false,value=>{
+ if(value&&(!isLive||!micStream)){
+  alert("Starte zuerst deine Sendung und aktiviere dein Mikrofon.");
+  talkOpenSwitch.set(false);
+  return;
+ }
+
+ talkOpen=value;
+
+ if(!value){
+  closeTalkLine();
+  return;
+ }
+
+ updateTalkDisplay();
+});
+
+$("talkMaximum").addEventListener("change",()=>{
+ talkMaximum=Math.max(1,Math.min(4,Number($("talkMaximum").value)||1));
+
+ while(talkActiveCount()>talkMaximum){
+  const last=[...talkCalls.keys()].pop();
+  if(last)removeTalk(last,true);
+  else break;
+ }
+
+ updateTalkDisplay();
+});
+
 /* PEERJS */
 
 function updateListenerCount(){
@@ -1767,11 +2122,13 @@ function initPeer(){
    listenerConnections.set(conn.peer,conn);
    updateListenerCount();
    try{conn.send(metadata())}catch(e){}
+   sendTalkStatus(conn);
    if(isLive)callListener(conn);
   });
 
   conn.on("data",data=>{
    if(data&&data.type==="listen")callListener(conn);
+   handleTalkData(conn,data);
   });
 
   conn.on("close",()=>{
@@ -1779,10 +2136,26 @@ function initPeer(){
    const call=activeCalls.get(conn.peer);
    if(call)call.close();
    activeCalls.delete(conn.peer);
+   removeTalk(conn.peer,false);
    updateListenerCount();
   });
 
   conn.on("error",e=>console.warn("Listener-Verbindung:",e));
+ });
+
+ peer.on("call",call=>{
+  if(!call.metadata||call.metadata.type!=="onlinefm-talk"){
+   call.close();
+   return;
+  }
+
+  if(!talkOpen||!isLive||!micStream){
+   call.close();
+   return;
+  }
+
+  pendingTalkCalls.set(call.peer,call);
+  renderTalkQueue();
  });
 
  peer.on("error",err=>{
@@ -1843,6 +2216,7 @@ async function startBroadcast(){
   await publishLiveStatus(true);
 
   isLive=true;
+  updateTalkDisplay();
 
   $("broadcastStatus").textContent="ON AIR";
   $("broadcastStatus").className="status live";
@@ -1867,6 +2241,7 @@ async function startBroadcast(){
 
 async function stopBroadcast(){
  isLive=false;
+ closeTalkLine();
 
  for(const call of activeCalls.values()){
   try{call.close()}catch(e){}
@@ -1921,8 +2296,7 @@ $("copyLink").onclick=async()=>{
   alert("Bitte den Link manuell kopieren.");
  }
 };
-
-/* GITHUB LOGIN / DJ-WHITELIST */
+ /* GITHUB LOGIN / DJ-WHITELIST */
 
 async function refreshAccess(){
  if(accessCheckInProgress)return;
@@ -2010,7 +2384,8 @@ $("loginBtn").onclick=async()=>{
 supabaseClient.auth.onAuthStateChange(()=>{
  setTimeout(refreshAccess,0);
 });
- /* INITIALISIERUNG */
+
+/* INITIALISIERUNG */
 
 async function initStudio(){
  try{
