@@ -184,6 +184,21 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
    <div class="knob"><div class="dial"></div><div style="flex:1"><label>MASTER <output id="masterOut">70%</output></label><input id="master" type="range" min="0" max="100" value="70"></div></div>
    <div class="notice good">Der Sendemix besitzt einen zusätzlichen Ausgangs-Limiter.</div>
   </section>
+    <section class="card c6">
+   <h2>Wiedergabe</h2>
+   <div class="display" id="nowPlaying">KEIN TITEL AUSGEWÄHLT</div>
+   <h3 id="currentTitle">Kein Titel ausgewählt</h3>
+   <p id="currentSub">Lade Musik hoch oder füge einen Stream hinzu.</p>
+   <button class="btn" id="prevBtn">⏮</button>
+   <button class="btn primary" id="playBtn">▶ PLAY</button>
+   <button class="btn" id="nextBtn">⏭</button>
+   <label>Musiklautstärke <output id="musicVolumeOut">65%</output></label>
+   <input id="musicVolume" type="range" min="0" max="100" value="65">
+   <label>Wiedergabefortschritt</label>
+   <input id="seek" type="range" min="0" max="1000" value="0">
+   <div class="small" id="timeDisplay">00:00 / 00:00</div>
+   <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
+  </section>
 
   <section class="card c6">
    <h2>Musikbibliothek</h2>
@@ -214,22 +229,6 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
    </div>
 
    <div class="playlist-scroll" id="playlist"><p>Noch keine Musik geladen.</p></div>
-  </section>
-
-  <section class="card c6">
-   <h2>Wiedergabe</h2>
-   <div class="display" id="nowPlaying">KEIN TITEL AUSGEWÄHLT</div>
-   <h3 id="currentTitle">Kein Titel ausgewählt</h3>
-   <p id="currentSub">Lade Musik hoch oder füge einen Stream hinzu.</p>
-   <button class="btn" id="prevBtn">⏮</button>
-   <button class="btn primary" id="playBtn">▶ PLAY</button>
-   <button class="btn" id="nextBtn">⏭</button>
-   <label>Musiklautstärke <output id="musicVolumeOut">65%</output></label>
-   <input id="musicVolume" type="range" min="0" max="100" value="65">
-   <label>Wiedergabefortschritt</label>
-   <input id="seek" type="range" min="0" max="1000" value="0">
-   <div class="small" id="timeDisplay">00:00 / 00:00</div>
-   <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
   </section>
 
   <section class="card c4">
@@ -608,8 +607,7 @@ function refreshRangeLabels(){
  $("compressorOut").textContent=
   ["","Leicht","Sanft","Mittel","Stark","Sehr stark"][$("compressor").value];
 }
-
-/* AUDIO-SYSTEM */
+ /* AUDIO-SYSTEM */
 
 function ensureAudio(){
  if(!audioContext){
