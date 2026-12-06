@@ -64,9 +64,9 @@ output{color:var(--green);font-weight:bold;float:right}
 .dropzone{display:block;text-align:center;padding:20px 12px;border:2px dashed #64715e;border-radius:8px;background:#20291f;cursor:pointer;transition:.2s}
 .dropzone strong{color:var(--green);font-size:13px}
 .dropzone p{margin:7px 0 0}
+.dropHint{font-size:10px;color:#8da394;margin-top:8px}
 .dropzone.dragover{background:#183a29;border-color:var(--green);box-shadow:0 0 20px #42e69b33}
 .dropzone input{display:none}
-.dropHint{font-size:10px;color:#8da394;margin-top:8px}
 .notice{padding:10px;background:#28271c;border:1px solid #665b34;border-radius:7px;color:#e4cc91;font-size:11px;line-height:1.5;margin-top:10px}
 .notice.good{background:#17291f;border-color:#286b49;color:#8ef0b9}
 .notice.bad{background:#301b1e;border-color:#713b40;color:#ff9da3}
@@ -187,6 +187,22 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
    <input id="streamUrl" type="url" placeholder="https://.../stream.mp3">
    <button class="btn" id="addStream">STREAM HINZUFÜGEN</button>
    <div class="switchrow"><span class="small">Autoplay – nächster Titel</span><button class="switch on" id="autoplaySwitch"></button></div>
+
+   <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:12px">
+    <div class="switchrow">
+     <span class="small">Übergangs-Sound zwischen Titeln</span>
+     <button class="switch" id="transitionSwitch" aria-label="Übergangs-Sound aktivieren"></button>
+    </div>
+    <label>Soundboard-Sound auswählen</label>
+    <select id="transitionSoundSelect">
+     <option value="-1">Kein Übergangs-Sound</option>
+    </select>
+    <div class="notice good">
+     Der Sound startet 2 Sekunden vor dem Ende des Liedes. Das nächste Lied beginnt 2 Sekunden vor dem Ende des Übergangssounds.
+    </div>
+    <p id="transitionInfo">Wähle einen Sound aus deinem Soundboard aus.</p>
+   </div>
+
    <div id="playlist"><p>Noch keine Musik geladen.</p></div>
   </section>
 
@@ -266,6 +282,21 @@ let studioLoaded=false;
 
 let songs=[],sounds=[],current=-1;
 let autoplay=true;
+let transitionEnabled=false;
+let transitionSoundIndex=-1;
+
+let transitionStarted=false;
+let transitionSource=null;
+let transitionTimer=null;
+let transitionNextIndex=-1;
+let transitionOldAudio=null;
+let transitionNewAudio=null;
+let transitionGeneration=0;
+
+let activeAudio=audio;
+let standbyAudio=null;
+let standbyMusicSource=null;
+
 let safetyEnabled=true;
 let limiterEnabled=true;
 let noiseSuppression=true;
@@ -338,7 +369,6 @@ function dbSet(key,value){
   tx.onerror=()=>reject(tx.error||new Error("Speichern fehlgeschlagen"));
   tx.onabort=()=>reject(tx.error||new Error("Speichern abgebrochen"));
  });
-
 }
 
 function setSaveStatus(message,error=false){
@@ -348,7 +378,7 @@ function setSaveStatus(message,error=false){
 
 function makeStudioSnapshot(){
  return{
-  version:2,
+  version:3,
   savedAt:new Date().toISOString(),
   songs:songs.map(s=>({
    name:s.name,
@@ -374,6 +404,8 @@ function makeStudioSnapshot(){
    djName:$("djName").value,
    showDescription:$("showDescription").value,
    autoplay,
+   transitionEnabled,
+   transitionSoundIndex,
    safetyEnabled,
    limiterEnabled,
    noiseSuppression,
@@ -383,7 +415,6 @@ function makeStudioSnapshot(){
  };
 }
 
-/* Sofortiges Speichern: Die IndexedDB-Transaktion wird direkt gestartet. */
 async function saveStudio(){
  if(!dbReady||!db||!studioLoaded)return;
 
@@ -397,7 +428,6 @@ async function saveStudio(){
  }
 }
 
-/* Für Regler: verhindert unnötig viele Schreibvorgänge beim Ziehen. */
 function scheduleSaveStudio(){
  clearTimeout(saveTimer);
  setSaveStatus("Änderungen werden gespeichert ...");
@@ -419,6 +449,7 @@ async function loadStudio(){
    studioLoaded=true;
    setSaveStatus("✓ Neuer lokaler Speicher bereit");
    refreshRangeLabels();
+   updateTransitionOptions();
    return;
   }
 
@@ -435,6 +466,10 @@ async function loadStudio(){
   });
 
   autoplay=s.autoplay!==false;
+  transitionEnabled=s.transitionEnabled===true;
+  transitionSoundIndex=Number.isInteger(s.transitionSoundIndex)
+   ?s.transitionSoundIndex:-1;
+
   safetyEnabled=s.safetyEnabled!==false;
   limiterEnabled=s.limiterEnabled!==false;
   noiseSuppression=s.noiseSuppression!==false;
@@ -442,6 +477,7 @@ async function loadStudio(){
   micEnabled=s.micEnabled!==false;
 
   setSwitchClass("autoplaySwitch",autoplay);
+  setSwitchClass("transitionSwitch",transitionEnabled);
   setSwitchClass("safetySwitch",safetyEnabled);
   setSwitchClass("limiterSwitch",limiterEnabled);
   setSwitchClass("noiseSwitch",noiseSuppression);
@@ -485,10 +521,16 @@ async function loadStudio(){
    current=-1;
   }
 
+  if(transitionSoundIndex<0||transitionSoundIndex>=sounds.length){
+   transitionSoundIndex=-1;
+  }
+
   renderPlaylist();
   renderSounds();
+  updateTransitionOptions();
   updateCurrent();
   refreshRangeLabels();
+  updateTransitionInfo();
 
   if(current>=0){
    audio.src=songs[current].url;
@@ -539,6 +581,13 @@ function ensureAudio(){
   musicSource=audioContext.createMediaElementSource(audio);
   musicGain=audioContext.createGain();
   musicSource.connect(musicGain);
+
+  standbyAudio=new Audio();
+  standbyAudio.preload="auto";
+  standbyAudio.crossOrigin="anonymous";
+
+  standbyMusicSource=audioContext.createMediaElementSource(standbyAudio);
+  standbyMusicSource.connect(musicGain);
  }
 
  if(!micGain)micGain=audioContext.createGain();
@@ -669,6 +718,19 @@ const echoSwitch=toggleSwitch("echoSwitch",true,v=>{
 
 const autoplaySwitch=toggleSwitch("autoplaySwitch",true,v=>{
  autoplay=v;
+});
+
+const transitionSwitch=toggleSwitch("transitionSwitch",false,v=>{
+ transitionEnabled=v;
+ if(!v)cancelTransition();
+ updateTransitionInfo();
+});
+
+$("transitionSoundSelect").addEventListener("change",()=>{
+ transitionSoundIndex=Number($("transitionSoundSelect").value);
+ cancelTransition();
+ updateTransitionInfo();
+ saveStudio();
 });
 
 const autoLiveSwitch=toggleSwitch("autoLive",false,v=>{
@@ -1069,6 +1131,36 @@ function addStream(){
 
 $("addStream").onclick=addStream;
 
+function cancelTransition(){
+ transitionGeneration++;
+
+ if(transitionTimer){
+  clearTimeout(transitionTimer);
+  transitionTimer=null;
+ }
+
+ if(transitionSource){
+  try{
+   transitionSource.onended=null;
+   transitionSource.stop();
+  }catch(e){}
+  transitionSource=null;
+ }
+
+ if(transitionNewAudio){
+  try{
+   transitionNewAudio.pause();
+   transitionNewAudio.removeAttribute("src");
+   transitionNewAudio.load();
+  }catch(e){}
+ }
+
+ transitionStarted=false;
+ transitionNextIndex=-1;
+ transitionOldAudio=null;
+ transitionNewAudio=null;
+}
+
 function renderPlaylist(){
  const box=$("playlist");
  box.innerHTML="";
@@ -1095,12 +1187,14 @@ function renderPlaylist(){
   remove.title="Entfernen";
 
   remove.onclick=()=>{
+   cancelTransition();
+
    const wasCurrent=i===current;
 
    if(wasCurrent){
-    audio.pause();
-    audio.removeAttribute("src");
-    audio.load();
+    activeAudio.pause();
+    activeAudio.removeAttribute("src");
+    activeAudio.load();
     current=-1;
    }
 
@@ -1128,12 +1222,20 @@ function renderPlaylist(){
 function selectSong(i,play=true){
  if(i<0||i>=songs.length)return;
 
+ cancelTransition();
  ensureAudio();
- current=i;
- audio.src=songs[i].url;
- audio.load();
 
- if(play)audio.play().catch(e=>console.warn("Wiedergabe:",e));
+ if(standbyAudio){
+  standbyAudio.pause();
+  standbyAudio.removeAttribute("src");
+  standbyAudio.load();
+ }
+
+ current=i;
+ activeAudio.src=songs[i].url;
+ activeAudio.load();
+
+ if(play)activeAudio.play().catch(e=>console.warn("Wiedergabe:",e));
 
  updateCurrent();
  renderPlaylist();
@@ -1149,6 +1251,63 @@ function updateCurrent(){
  $("nowPlaying").textContent=current>=0?"NOW PLAYING: "+name.toUpperCase():"KEIN TITEL AUSGEWÄHLT";
 }
 
+function bindActiveAudioEvents(){
+ activeAudio.onended=()=>{
+  if(transitionStarted)return;
+  if(!autoplay||!songs.length)return;
+
+  if(current<songs.length-1)selectSong(current+1);
+  else activeAudio.pause();
+ };
+
+ activeAudio.onplay=()=>{
+  $("playBtn").textContent="Ⅱ PAUSE";
+ };
+
+ activeAudio.onpause=()=>{
+  $("playBtn").textContent="▶ PLAY";
+ };
+
+ activeAudio.ontimeupdate=()=>{
+  const duration=activeAudio.duration;
+  const remaining=duration-activeAudio.currentTime;
+
+  if(Number.isFinite(duration)&&duration>0){
+   $("seek").value=Math.round(activeAudio.currentTime/duration*1000);
+   $("timeDisplay").textContent=formatTime(activeAudio.currentTime)+" / "+formatTime(duration);
+  }
+
+  if(
+   transitionEnabled&&
+   autoplay&&
+   !transitionStarted&&
+   current>=0&&
+   Number.isFinite(duration)&&
+   duration>=4&&
+   remaining<=2.05&&
+   remaining>0
+  ){
+   startSongTransition();
+  }
+ };
+}
+
+function swapAudioPlayers(){
+ const oldActive=activeAudio;
+ activeAudio=standbyAudio;
+ standbyAudio=oldActive;
+
+ bindActiveAudioEvents();
+
+ try{
+  standbyAudio.pause();
+  standbyAudio.removeAttribute("src");
+  standbyAudio.load();
+ }catch(e){}
+
+ $("playBtn").textContent=activeAudio.paused?"▶ PLAY":"Ⅱ PAUSE";
+}
+
 $("playBtn").onclick=()=>{
  if(current===-1){
   if(songs.length)selectSong(0);
@@ -1157,8 +1316,8 @@ $("playBtn").onclick=()=>{
 
  ensureAudio();
 
- if(audio.paused)audio.play().catch(()=>{});
- else audio.pause();
+ if(activeAudio.paused)activeAudio.play().catch(()=>{});
+ else activeAudio.pause();
 };
 
 $("nextBtn").onclick=()=>{
@@ -1169,31 +1328,190 @@ $("prevBtn").onclick=()=>{
  if(songs.length)selectSong((current-1+songs.length)%songs.length);
 };
 
-audio.onended=()=>{
- if(!autoplay||!songs.length)return;
- if(current<songs.length-1)selectSong(current+1);
- else audio.pause();
-};
-
-audio.onplay=()=>$("playBtn").textContent="Ⅱ PAUSE";
-audio.onpause=()=>$("playBtn").textContent="▶ PLAY";
-
-audio.ontimeupdate=()=>{
- if(Number.isFinite(audio.duration)&&audio.duration>0){
-  $("seek").value=Math.round(audio.currentTime/audio.duration*1000);
-  $("timeDisplay").textContent=formatTime(audio.currentTime)+" / "+formatTime(audio.duration);
- }
-};
-
 $("seek").oninput=()=>{
- if(Number.isFinite(audio.duration)&&audio.duration>0){
-  audio.currentTime=Number($("seek").value)/1000*audio.duration;
+ if(Number.isFinite(activeAudio.duration)&&activeAudio.duration>0){
+  cancelTransition();
+  activeAudio.currentTime=Number($("seek").value)/1000*activeAudio.duration;
  }
 };
 
 function formatTime(n){
  if(!Number.isFinite(n))return"00:00";
  return String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0");
+}
+
+/* AUTOMATISCHER ÜBERGANG */
+
+function updateTransitionInfo(){
+ const sound=sounds[transitionSoundIndex];
+
+ if(!transitionEnabled){
+  $("transitionInfo").textContent="Übergänge sind ausgeschaltet.";
+  return;
+ }
+
+ if(!sound){
+  $("transitionInfo").textContent="Bitte zuerst einen Soundboard-Sound auswählen.";
+  return;
+ }
+
+ if(sound.buffer&&sound.buffer.duration<4){
+  $("transitionInfo").textContent="Dieser Sound ist kürzer als 4 Sekunden und eignet sich nicht für den automatischen Übergang.";
+  return;
+ }
+
+ $("transitionInfo").textContent="Aktiv: "+sound.name+" · 2 Sekunden Überlappung am Anfang und Ende.";
+}
+
+function updateTransitionOptions(){
+ const select=$("transitionSoundSelect");
+ if(!select)return;
+
+ const oldValue=String(transitionSoundIndex);
+ select.innerHTML="";
+
+ const none=document.createElement("option");
+ none.value="-1";
+ none.textContent="Kein Übergangs-Sound";
+ select.appendChild(none);
+
+ sounds.forEach((sound,i)=>{
+  const option=document.createElement("option");
+  option.value=String(i);
+  option.textContent=sound.name;
+  select.appendChild(option);
+ });
+
+ if(transitionSoundIndex<0||transitionSoundIndex>=sounds.length){
+  transitionSoundIndex=-1;
+ }
+
+ select.value=String(transitionSoundIndex);
+
+ if(select.value!==oldValue&&transitionSoundIndex===-1){
+  transitionEnabled=false;
+  transitionSwitch.set(false);
+ }
+
+ updateTransitionInfo();
+}
+
+async function startSongTransition(){
+ if(transitionStarted||!transitionEnabled||!autoplay)return;
+ if(current<0||songs.length<2)return;
+
+ const nextIndex=(current+1)%songs.length;
+ const sound=sounds[transitionSoundIndex];
+
+ if(!sound)return;
+
+ // Streams mit unbekannter Laufzeit können nicht exakt geplant werden.
+ if(songs[current].stream||!Number.isFinite(activeAudio.duration)){
+  return;
+ }
+
+ ensureAudio();
+
+ if(!sound.buffer){
+  try{
+   sound.buffer=await audioContext.decodeAudioData(
+    await sound.blob.arrayBuffer()
+   );
+  }catch(e){
+   console.warn("Übergangs-Sound konnte nicht dekodiert werden:",e);
+   $("transitionInfo").textContent="Der ausgewählte Sound konnte nicht geladen werden.";
+   return;
+  }
+ }
+
+ if(sound.buffer.duration<4){
+  $("transitionInfo").textContent="Der Sound muss mindestens 4 Sekunden lang sein.";
+  return;
+ }
+
+ // Während des Ladens könnte der Titel manuell gewechselt worden sein.
+ if(transitionStarted||current<0||!transitionEnabled)return;
+
+ const generation=++transitionGeneration;
+ const oldAudio=activeAudio;
+ const nextAudio=standbyAudio;
+ const nextSong=songs[nextIndex];
+
+ transitionStarted=true;
+ transitionNextIndex=nextIndex;
+ transitionOldAudio=oldAudio;
+ transitionNewAudio=nextAudio;
+
+ try{
+  await audioContext.resume();
+
+  const source=audioContext.createBufferSource();
+  source.buffer=sound.buffer;
+  source.connect(soundGain);
+  transitionSource=source;
+
+  // Nächsten Titel vorbereiten, während der Übergangssound läuft.
+  nextAudio.pause();
+  nextAudio.src=nextSong.url;
+  nextAudio.load();
+
+  source.onended=()=>{
+   if(generation!==transitionGeneration)return;
+
+   transitionSource=null;
+   transitionTimer=null;
+
+   // Der neue Titel läuft bereits. Jetzt wird er zum aktiven Player.
+   current=nextIndex;
+   swapAudioPlayers();
+
+   transitionStarted=false;
+   transitionNextIndex=-1;
+   transitionOldAudio=null;
+   transitionNewAudio=null;
+
+   updateCurrent();
+   renderPlaylist();
+   saveStudio();
+   sendMetadata();
+  };
+
+  // Übergangssound sofort starten.
+  source.start();
+
+  // Das nächste Lied startet, wenn der Übergangssound noch 2 Sekunden hat.
+  const delay=Math.max(0,(sound.buffer.duration-2)*1000);
+
+  transitionTimer=setTimeout(async()=>{
+   transitionTimer=null;
+
+   if(generation!==transitionGeneration||!transitionStarted)return;
+
+   try{
+    await nextAudio.play();
+
+    if(generation!==transitionGeneration||!transitionStarted)return;
+
+    // Titelinformationen wechseln bereits mit dem Start des neuen Liedes.
+    current=nextIndex;
+    updateCurrent();
+    renderPlaylist();
+    sendMetadata();
+
+   }catch(e){
+    console.warn("Nächster Titel konnte nicht rechtzeitig starten:",e);
+
+    if(generation===transitionGeneration){
+     cancelTransition();
+     selectSong(nextIndex,true);
+    }
+   }
+  },delay);
+
+ }catch(e){
+  console.error("Übergang konnte nicht gestartet werden:",e);
+  cancelTransition();
+ }
 }
 
 /* SOUNDBOARD */
@@ -1213,6 +1531,8 @@ async function decodeSounds(){
    console.warn("Sound konnte nicht dekodiert werden:",sound.name,e);
   }
  }
+
+ updateTransitionInfo();
 }
 
 function renderSounds(){
@@ -1221,6 +1541,7 @@ function renderSounds(){
 
  if(!sounds.length){
   box.textContent="Noch keine Sounds geladen.";
+  updateTransitionOptions();
   return;
  }
 
@@ -1250,6 +1571,18 @@ function renderSounds(){
   remove.style.color="white";
   remove.onclick=e=>{
    e.stopPropagation();
+
+   const removedIndex=i;
+
+   if(transitionSoundIndex===removedIndex){
+    cancelTransition();
+    transitionSoundIndex=-1;
+    transitionEnabled=false;
+    transitionSwitch.set(false);
+   }else if(transitionSoundIndex>removedIndex){
+    transitionSoundIndex--;
+   }
+
    sounds.splice(i,1);
    renderSounds();
    saveStudio();
@@ -1258,6 +1591,8 @@ function renderSounds(){
   wrapper.append(button,remove);
   box.appendChild(wrapper);
  });
+
+ updateTransitionOptions();
 }
 
 async function playSound(i){
@@ -1427,7 +1762,7 @@ async function startBroadcast(){
  try{
   ensureAudio();
   await audioContext.resume();
-  if(audio.paused)await audio.play();
+  if(activeAudio.paused)await activeAudio.play();
 
   await publishLiveStatus(true);
 
@@ -1565,6 +1900,7 @@ async function refreshAccess(){
   initPeer();
   loadMicrophones();
   ensureAudio();
+  bindActiveAudioEvents();
   applyMixer();
   await decodeSounds();
 
@@ -1614,11 +1950,6 @@ async function initStudio(){
 
   setSaveStatus("Lokaler Speicher geöffnet");
 
-  /*
-    WICHTIG:
-    Die gespeicherten Daten werden VOR der Anmeldung geladen.
-    Die Wiederherstellung hängt dadurch nicht mehr von der DJ-Freigabe ab.
-  */
   await loadStudio();
 
  }catch(e){
@@ -1633,7 +1964,6 @@ initStudio();
 
 navigator.mediaDevices?.addEventListener?.("devicechange",loadMicrophones);
 
-/* Beim Verlassen möglichst noch einen Speichervorgang starten. */
 window.addEventListener("pagehide",()=>{
  clearTimeout(saveTimer);
  saveStudio();
