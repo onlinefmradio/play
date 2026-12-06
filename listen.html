@@ -118,6 +118,69 @@ font-size:10px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-spac
 }
 .track-artist{font-size:9px;color:#8795a8;margin-top:3px}
 .track-state{font-size:8px;color:#29956b;font-weight:800}
+
+/* TALK-LEITUNG */
+
+.talk-panel{margin-top:13px;padding:15px}
+.talk-heading{
+display:flex;align-items:center;justify-content:space-between;gap:10px;
+font-size:12px;font-weight:800;margin-bottom:12px
+}
+.talk-heading small{
+font-size:9px;color:#8292a7;font-weight:700;letter-spacing:1px
+}
+.talk-status{
+display:flex;align-items:center;gap:9px;padding:11px;
+border-radius:12px;background:rgba(255,255,255,.45);
+border:1px solid rgba(255,255,255,.7)
+}
+.talk-dot{
+width:9px;height:9px;flex-shrink:0;border-radius:50%;
+background:#a0a9b5
+}
+.talk-dot.open{
+background:#35bd83;box-shadow:0 0 9px rgba(53,189,131,.55)
+}
+.talk-status-text{font-size:10px;font-weight:800}
+.talk-status-sub{font-size:9px;color:#8493a7;margin-top:3px}
+.talk-description{
+font-size:10px;line-height:1.55;color:#78889d;margin:11px 1px
+}
+.talk-name{
+width:100%;border:1px solid rgba(255,255,255,.9);
+background:rgba(255,255,255,.55);border-radius:10px;
+padding:11px 12px;color:var(--text);font:inherit;font-size:11px;
+outline:none;margin-bottom:9px
+}
+.talk-name:focus{border-color:#829fc1}
+.talk-button{
+width:100%;border:0;border-radius:11px;padding:12px;
+font-size:10px;font-weight:800;letter-spacing:.5px;
+cursor:pointer;transition:.2s
+}
+.talk-button.primary{
+color:white;background:linear-gradient(145deg,#405773,#26394f);
+box-shadow:0 5px 14px rgba(42,62,88,.14)
+}
+.talk-button.secondary{
+color:#405773;background:rgba(255,255,255,.65);
+border:1px solid rgba(255,255,255,.9)
+}
+.talk-button.danger{
+color:#a64e58;background:rgba(255,235,237,.75);
+border:1px solid rgba(220,130,140,.2)
+}
+.talk-button:disabled{opacity:.45;cursor:not-allowed}
+.talk-button:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+.talk-message{
+font-size:10px;line-height:1.5;color:#78889d;
+margin-top:10px;text-align:center;min-height:15px
+}
+.talk-counter{
+font-size:9px;color:#8292a7;text-align:center;margin-top:9px
+}
+.talk-live-audio{display:none}
+
 .premium-area{
 display:flex;justify-content:center;align-items:center;width:100%;
 margin:20px auto 0;padding:12px;text-decoration:none
@@ -132,6 +195,7 @@ text-align:center;color:#9aa8b9;font-size:8px;letter-spacing:1px;
 line-height:1.6;margin-top:13px
 }
 audio{display:none}
+
 @media(min-width:601px) and (max-width:900px){
 body{padding:15px 12px}
 .main-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
@@ -217,6 +281,52 @@ body{padding:12px 9px}
     </div>
   </div>
 
+  <!-- TALK-LEITUNG -->
+  <div class="talk-panel glass">
+    <div class="talk-heading">
+      <div>Mit ON AIR sprechen</div>
+      <small>ONLINEFM TALK</small>
+    </div>
+
+    <div class="talk-status">
+      <span class="talk-dot" id="talkDot"></span>
+      <div>
+        <div class="talk-status-text" id="talkStatusText">TALK-LEITUNG GESCHLOSSEN</div>
+        <div class="talk-status-sub" id="talkStatusSub">Warte auf Freigabe durch den DJ.</div>
+      </div>
+    </div>
+
+    <p class="talk-description">
+      Möchtest du live mit dem DJ sprechen? Sende eine Anfrage.
+      Dein Mikrofon wird erst nach deiner Zustimmung aktiviert.
+    </p>
+
+    <input
+      class="talk-name"
+      id="talkName"
+      type="text"
+      maxlength="40"
+      placeholder="Dein Name (optional)"
+      autocomplete="nickname"
+    >
+
+    <button class="talk-button primary" id="talkRequestBtn" disabled>
+      TALK-ANFRAGE SENDEN
+    </button>
+
+    <button class="talk-button danger" id="talkLeaveBtn" style="display:none;margin-top:8px">
+      TALK VERLASSEN
+    </button>
+
+    <div class="talk-message" id="talkMessage">
+      Verbinde dich zuerst mit ONLINEFM.
+    </div>
+
+    <div class="talk-counter" id="talkCounter">
+      Noch keine Talk-Plätze verfügbar.
+    </div>
+  </div>
+
   <div class="playlist glass">
     <div class="section-heading">
       Deine Playlist
@@ -263,11 +373,14 @@ body{padding:12px 9px}
 </footer>
 
 <audio id="audio" autoplay playsinline></audio>
+<audio id="talkAudio" class="talk-live-audio" autoplay playsinline></audio>
+
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
 const audio = $("audio");
+const talkAudio = $("talkAudio");
 const playButton = $("playButton");
 
 const SUPABASE_URL = "https://iwqezmgfxnyiqsmmkcfk.supabase.co";
@@ -286,6 +399,17 @@ let streamReady = false;
 let listenerPeerReady = false;
 let reconnecting = false;
 let lastLiveStatus = false;
+
+/* TALK-ZUSTAND */
+
+let talkOpen = false;
+let talkMaximum = 0;
+let talkCurrent = 0;
+let talkCall = null;
+let talkMicStream = null;
+let talkAccepted = false;
+let talkRequestPending = false;
+let talkCallTimer = null;
 
 function setStatus(message) {
   $("status").textContent = message;
@@ -358,6 +482,275 @@ function updateMetadata(data) {
   if (Array.isArray(data.playlist)) renderPlaylist(data.playlist);
 }
 
+/* TALK-ANZEIGE */
+
+function updateTalkUI() {
+  $("talkDot").classList.toggle("open", talkOpen);
+
+  if (talkOpen) {
+    $("talkStatusText").textContent = "TALK-LEITUNG GEÖFFNET";
+    $("talkStatusSub").textContent = "Du kannst eine Anfrage senden.";
+  } else {
+    $("talkStatusText").textContent = "TALK-LEITUNG GESCHLOSSEN";
+    $("talkStatusSub").textContent = "Warte auf Freigabe durch den DJ.";
+  }
+
+  if (talkMaximum > 0) {
+    $("talkCounter").textContent =
+      talkCurrent + " von " + talkMaximum + " Talk-Plätzen belegt";
+  } else {
+    $("talkCounter").textContent = "Aktuell keine Talk-Plätze verfügbar.";
+  }
+
+  $("talkRequestBtn").disabled =
+    !talkOpen || talkRequestPending || talkAccepted || !connection || !connection.open;
+
+  if (talkAccepted) {
+    $("talkRequestBtn").style.display = "none";
+    $("talkLeaveBtn").style.display = "block";
+  } else {
+    $("talkRequestBtn").style.display = "block";
+    $("talkLeaveBtn").style.display = "none";
+  }
+}
+
+function setTalkMessage(message) {
+  $("talkMessage").textContent = message;
+}
+
+function receiveTalkStatus(data) {
+  talkOpen = Boolean(data.open);
+  talkMaximum = Number(data.maximum) || 0;
+  talkCurrent = Number(data.current) || 0;
+
+  updateTalkUI();
+
+  if (!talkOpen && !talkAccepted && !talkRequestPending) {
+    setTalkMessage("Die Talk-Leitung ist momentan geschlossen.");
+  } else if (talkOpen && !talkAccepted && !talkRequestPending) {
+    setTalkMessage("Die Talk-Leitung ist geöffnet. Du kannst eine Anfrage senden.");
+  }
+}
+
+/* TALK-MIKROFON */
+
+async function startTalkRequest() {
+  if (!talkOpen) {
+    setTalkMessage("Die Talk-Leitung ist geschlossen.");
+    return;
+  }
+
+  if (!connection || !connection.open || !currentDjPeerId) {
+    setTalkMessage("Keine Verbindung zum DJ.");
+    return;
+  }
+
+  if (talkRequestPending || talkAccepted) return;
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setTalkMessage("Mikrofonzugriff wird von diesem Browser nicht unterstützt.");
+    return;
+  }
+
+  const name = $("talkName").value.trim() || "Hörer";
+
+  $("talkRequestBtn").disabled = true;
+  setTalkMessage("Mikrofonfreigabe wird angefragt...");
+
+  try {
+    talkMicStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      }
+    });
+
+    if (!talkOpen || !connection || !connection.open) {
+      stopTalkMedia();
+      setTalkMessage("Die Verbindung wurde unterbrochen.");
+      updateTalkUI();
+      return;
+    }
+
+    talkRequestPending = true;
+
+    connection.send({
+      type: "talk-request",
+      name: name
+    });
+
+    setTalkMessage("Anfrage gesendet. Warte auf die Entscheidung des DJs...");
+    updateTalkUI();
+
+    // Die Audioverbindung wird bereits aufgebaut, damit der DJ sie
+    // nach dem Annehmen direkt freischalten kann.
+    talkCallTimer = setTimeout(() => {
+      if (!talkRequestPending || !talkMicStream || !currentDjPeerId || !peer) return;
+
+      try {
+        talkCall = peer.call(
+          currentDjPeerId,
+          talkMicStream,
+          { metadata: { type: "onlinefm-talk" } }
+        );
+
+        if (!talkCall) {
+          cancelTalkRequest("Die Audioverbindung konnte nicht gestartet werden.");
+          return;
+        }
+
+        setupTalkCallEvents(talkCall);
+
+      } catch (error) {
+        console.error("Talk-Anruf:", error);
+        cancelTalkRequest("Die Audioverbindung konnte nicht aufgebaut werden.");
+      }
+    }, 500);
+
+  } catch (error) {
+    console.error("Mikrofonfreigabe:", error);
+
+    stopTalkMedia();
+    talkRequestPending = false;
+
+    if (error.name === "NotAllowedError") {
+      setTalkMessage("Mikrofonzugriff wurde nicht erlaubt.");
+    } else {
+      setTalkMessage("Mikrofon konnte nicht aktiviert werden: " + error.message);
+    }
+
+    updateTalkUI();
+  }
+}
+
+function setupTalkCallEvents(call) {
+  call.on("stream", stream => {
+    if (talkCall !== call) return;
+
+    talkAudio.srcObject = stream;
+    talkAudio.volume = Number($("volume").value) / 100;
+
+    talkAudio.play().catch(error => {
+      console.warn("Talk-Audio benötigt eine Benutzeraktion:", error);
+      setTalkMessage("Talk verbunden. Falls du den DJ nicht hörst, tippe auf den Radioplayer.");
+    });
+  });
+
+  call.on("close", () => {
+    if (talkCall !== call) return;
+
+    talkCall = null;
+    talkAccepted = false;
+    talkRequestPending = false;
+    stopTalkMedia();
+
+    setTalkMessage("Die Talk-Verbindung wurde beendet.");
+    updateTalkUI();
+  });
+
+  call.on("error", error => {
+    console.error("Talk-Audiofehler:", error);
+
+    if (talkCall !== call) return;
+
+    talkCall = null;
+    talkAccepted = false;
+    talkRequestPending = false;
+    stopTalkMedia();
+
+    setTalkMessage("Fehler bei der Talk-Verbindung.");
+    updateTalkUI();
+  });
+}
+
+function stopTalkMedia() {
+  if (talkCallTimer) {
+    clearTimeout(talkCallTimer);
+    talkCallTimer = null;
+  }
+
+  if (talkMicStream) {
+    talkMicStream.getTracks().forEach(track => track.stop());
+    talkMicStream = null;
+  }
+
+  talkAudio.pause();
+  talkAudio.srcObject = null;
+}
+
+function cancelTalkRequest(message) {
+  if (connection && connection.open) {
+    try {
+      connection.send({ type: "talk-cancel" });
+    } catch (error) {}
+  }
+
+  if (talkCall) {
+    try {
+      talkCall.close();
+    } catch (error) {}
+    talkCall = null;
+  }
+
+  talkRequestPending = false;
+  talkAccepted = false;
+  stopTalkMedia();
+
+  setTalkMessage(message || "Talk-Anfrage abgebrochen.");
+  updateTalkUI();
+}
+
+function leaveTalk() {
+  if (connection && connection.open) {
+    try {
+      connection.send({ type: "talk-leave" });
+    } catch (error) {}
+  }
+
+  cancelTalkRequest("Du hast den Talk verlassen.");
+}
+
+$("talkRequestBtn").addEventListener("click", startTalkRequest);
+$("talkLeaveBtn").addEventListener("click", leaveTalk);
+
+/* TALK-NACHRICHTEN VOM DJ */
+
+function handleTalkMessage(data) {
+  if (!data || typeof data !== "object") return;
+
+  if (data.type === "talk-status") {
+    receiveTalkStatus(data);
+  }
+
+  if (data.type === "talk-waiting") {
+    setTalkMessage("Deine Anfrage ist beim DJ eingegangen.");
+  }
+
+  if (data.type === "talk-accepted") {
+    talkAccepted = true;
+    talkRequestPending = false;
+
+    setTalkMessage("Du bist live zugeschaltet! Du kannst jetzt mit dem DJ sprechen.");
+    updateTalkUI();
+  }
+
+  if (data.type === "talk-rejected") {
+    cancelTalkRequest(data.reason || "Deine Anfrage wurde abgelehnt.");
+  }
+
+  if (data.type === "talk-removed") {
+    cancelTalkRequest("Der DJ hat deine Talk-Verbindung beendet.");
+  }
+
+  if (data.type === "talk-closed") {
+    talkOpen = false;
+    cancelTalkRequest("Die Talk-Leitung wurde geschlossen.");
+  }
+}
+
+/* RADIO-VERBINDUNG */
+
 function closeDJConnection() {
   streamReady = false;
   playButton.disabled = true;
@@ -374,6 +767,15 @@ function closeDJConnection() {
     connection.close();
     connection = null;
   }
+
+  if (talkRequestPending || talkAccepted) {
+    cancelTalkRequest("Verbindung zum DJ wurde beendet.");
+  }
+
+  talkOpen = false;
+  talkMaximum = 0;
+  talkCurrent = 0;
+  updateTalkUI();
 }
 
 function connectToDJ(djPeerId) {
@@ -391,7 +793,9 @@ function connectToDJ(djPeerId) {
   connection.on("open", () => {
     reconnecting = false;
     setStatus("Mit dem DJ verbunden. Warte auf das Audiosignal...");
+
     connection.send({ type: "listen" });
+    updateTalkUI();
   });
 
   connection.on("data", data => {
@@ -399,11 +803,20 @@ function connectToDJ(djPeerId) {
 
     if (data.type === "metadata") updateMetadata(data);
     if (data.type === "live") setLive(Boolean(data.value));
+
+    handleTalkMessage(data);
   });
 
   connection.on("close", () => {
     reconnecting = false;
     connection = null;
+    talkOpen = false;
+
+    if (talkRequestPending || talkAccepted) {
+      cancelTalkRequest("Verbindung zum DJ unterbrochen.");
+    }
+
+    updateTalkUI();
     setStatus("DJ-Verbindung unterbrochen. Suche erneut...");
   });
 
@@ -411,6 +824,7 @@ function connectToDJ(djPeerId) {
     reconnecting = false;
     console.error("DJ-Verbindung:", error);
     setStatus("Verbindung zum DJ fehlgeschlagen.");
+    updateTalkUI();
   });
 }
 
@@ -429,6 +843,7 @@ function initializePeer() {
   });
 
   peer.on("call", call => {
+    // Eingehender Anruf vom DJ = normaler Radiostream.
     currentCall = call;
     call.answer();
 
@@ -469,6 +884,8 @@ function initializePeer() {
     peer.reconnect();
   });
 }
+
+/* SUPABASE – LIVE-STATUS */
 
 async function checkRadioStatus() {
   if (!listenerPeerReady) return;
@@ -515,6 +932,8 @@ async function checkRadioStatus() {
   }
 }
 
+/* PLAYER */
+
 playButton.addEventListener("click", async () => {
   if (!streamReady) {
     setStatus("Noch kein Audiosignal vom DJ vorhanden.");
@@ -523,6 +942,11 @@ playButton.addEventListener("click", async () => {
 
   try {
     await audio.play();
+
+    if (talkAccepted && talkAudio.srcObject) {
+      await talkAudio.play().catch(() => {});
+    }
+
     playButton.textContent = "♫  Du hörst ONLINEFM";
     setStatus("Du hörst jetzt ONLINEFM live.");
   } catch (error) {
@@ -534,10 +958,14 @@ playButton.addEventListener("click", async () => {
 $("volume").addEventListener("input", event => {
   const value = Number(event.target.value);
   audio.volume = value / 100;
+  talkAudio.volume = value / 100;
   $("volumeValue").textContent = value + "%";
 });
 
 audio.volume = 0.8;
+talkAudio.volume = 0.8;
+
+/* START */
 
 initializePeer();
 
@@ -546,6 +974,17 @@ setInterval(() => {
 }, 5000);
 
 window.addEventListener("beforeunload", () => {
+  if (talkRequestPending || talkAccepted) {
+    if (connection && connection.open) {
+      try {
+        connection.send({ type: "talk-leave" });
+      } catch (error) {}
+    }
+  }
+
+  stopTalkMedia();
+
+  if (talkCall) talkCall.close();
   if (currentCall) currentCall.close();
   if (connection) connection.close();
   if (peer) peer.destroy();
