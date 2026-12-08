@@ -168,26 +168,26 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
    <button class="btn" id="muteBtn" disabled>MUTE</button>
    <div class="switchrow"><span class="small">Mikrofon eingeschaltet</span><button class="switch on" id="micSwitch"></button></div>
    <label>Mikrofon-Lautstärke <output id="micVolumeOut">70%</output></label>
-   <input id="micVolume" type="range" min="0" max="100" value="90">
+   <input id="micVolume" type="range" min="0" max="100" value="70">
    <label>Eingangsabsenkung <output id="inputTrimOut">−18 dB</output></label>
-   <input id="inputTrim" type="range" min="-30" max="0" value="-6">
+   <input id="inputTrim" type="range" min="-30" max="0" value="-18">
    <label>Rohsignal / Eingangspegel</label>
    <div class="meter" id="micMeterBox"><div id="micMeter"></div></div>
    <div class="mic-warning" id="micWarning">Mikrofon nicht aktiviert.</div>
    <div class="switchrow"><span class="small">Automatischer Übersteuerungsschutz</span><button class="switch on" id="safetySwitch"></button></div>
    <div class="mic-warning" id="safetyStatus">Übersteuerungsschutz aktiv.</div>
    <div class="switchrow"><span class="small">Mikrofon-Limiter</span><button class="switch on" id="limiterSwitch"></button></div>
-   <div class="switchrow"><span class="small">Rauschunterdrückung</span><button class="switch" id="noiseSwitch"></button></div>
-   <div class="switchrow"><span class="small">Echo-Unterdrückung</span><button class="switch" id="echoSwitch"></button></div>
+   <div class="switchrow"><span class="small">Rauschunterdrückung</span><button class="switch on" id="noiseSwitch"></button></div>
+   <div class="switchrow"><span class="small">Echo-Unterdrückung</span><button class="switch on" id="echoSwitch"></button></div>
    <label>Kompressor-Stärke <output id="compressorOut">Mittel</output></label>
    <input id="compressor" type="range" min="1" max="5" value="3">
    <div class="small" id="micInfo">Mikrofon nicht aktiviert.</div>
-   <div class="notice">Rausch- und Echo-Unterdrückung starten bewusst AUS, damit leise Wörter und Lachen nicht weggefiltert werden. Bei roter Eingangspegel-Anzeige den Mikrofonpegel in Windows oder am Gerät reduzieren: Bereits am Eingang verzerrter Ton lässt sich im Browser nicht reparieren.</div>
+   <div class="notice">Bei Verzerrungen zuerst den Eingangspegel in Windows oder am Audiointerface reduzieren. Bereits verzerrte Aufnahmen lassen sich im Browser nicht reparieren.</div>
   </section>
 
   <section class="card c4">
    <h2>Hauptmischpult</h2>
-   <div class="knob"><div class="dial"></div><div style="flex:1"><label>Mikrofon <output id="mixMicOut">85%</output></label><input id="mixMic" type="range" min="0" max="100" value="90"></div></div>
+   <div class="knob"><div class="dial"></div><div style="flex:1"><label>Mikrofon <output id="mixMicOut">85%</output></label><input id="mixMic" type="range" min="0" max="100" value="85"></div></div>
    <div class="knob"><div class="dial"></div><div style="flex:1"><label>Musik <output id="mixMusicOut">75%</output></label><input id="mixMusic" type="range" min="0" max="100" value="75"></div></div>
    <div class="knob"><div class="dial"></div><div style="flex:1"><label>Soundboard <output id="mixSoundOut">70%</output></label><input id="mixSound" type="range" min="0" max="100" value="70"></div></div>
    <div class="knob"><div class="dial"></div><div style="flex:1"><label>Showsounds <output id="mixShowSoundOut">55%</output></label><input id="mixShowSound" type="range" min="0" max="100" value="55"></div></div>
@@ -287,7 +287,7 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
    <div class="talk-status">
     <div class="talk-dot" id="talkDot"></div>
     <div>
-     <strong id="talkStatus">TALK GESCHLOSSEN</strong>
+          <strong id="talkStatus">TALK GESCHLOSSEN</strong>
      <div class="small" id="talkStatusSub">Warte auf Sendestart.</div>
     </div>
    </div>
@@ -299,7 +299,7 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
    <select id="talkMaximum">
     <option value="1">1 Gast</option>
     <option value="2">2 Gäste</option>
-        <option value="3">3 Gäste</option>
+    <option value="3">3 Gäste</option>
     <option value="4">4 Gäste</option>
    </select>
    <div class="statrow" style="margin-top:12px">
@@ -379,15 +379,15 @@ let standbyMusicSource=null;
 
 let safetyEnabled=true;
 let limiterEnabled=true;
-let noiseSuppression=false;
-let echoCancellation=false;
+let noiseSuppression=true;
+let echoCancellation=true;
 let micEnabled=true;
 
 let peer=null,peerId=null,micStream=null,micSource=null;
 let audioContext=null,analyser=null,meterFrame=null;
 let musicSource=null,micGain=null,musicGain=null,soundGain=null,showSoundGain=null,masterGain=null;
-let localMonitorGain=null,localMonitorLimiter=null,micMakeupGain=null;
 let streamDestination=null,mixedStream=null,outputAnalyser=null;
+let localMonitorGain=null,localMonitorLimiter=null,micMonitorGain=null;
 let micHighpass=null,micInputGain=null,micCompressor=null,micLimiter=null,masterLimiter=null;
 
 let isLive=false,isMuted=false;
@@ -403,6 +403,7 @@ let talkQueue=new Map();
 let talkCalls=new Map();
 let pendingTalkCalls=new Map();
 let talkMonitorAudios=new Map();
+let talkBroadcastSources=new Map();
 let talkDestination=null;
 let talkOpenSwitch=null;
 
@@ -469,7 +470,7 @@ function setSaveStatus(message,error=false){
 
 function makeStudioSnapshot(){
  return{
-  version:4,
+  version:3,
   savedAt:new Date().toISOString(),
   songs:songs.map(s=>({
    name:s.name,
@@ -565,24 +566,17 @@ async function loadStudio(){
 
   safetyEnabled=s.safetyEnabled!==false;
   limiterEnabled=s.limiterEnabled!==false;
-  noiseSuppression=data.version>=4?s.noiseSuppression===true:false;
-  echoCancellation=data.version>=4?s.echoCancellation===true:false;
-
-  /* Migration alter Standardwerte: weniger Browser-DSP, mehr sauberer Mikrofonpegel. */
-  if((Number(data.version)||0)<4){
-   $("micVolume").value="90";
-   $("inputTrim").value="-6";
-   $("mixMic").value="90";
-  }
+  noiseSuppression=s.noiseSuppression!==false;
+  echoCancellation=s.echoCancellation!==false;
   micEnabled=s.micEnabled!==false;
 
-  setSwitchClass("autoplaySwitch",autoplay);
-  setSwitchClass("transitionSwitch",transitionEnabled);
-  setSwitchClass("safetySwitch",safetyEnabled);
-  setSwitchClass("limiterSwitch",limiterEnabled);
-  setSwitchClass("noiseSwitch",noiseSuppression);
-  setSwitchClass("echoSwitch",echoCancellation);
-  setSwitchClass("micSwitch",micEnabled);
+  autoplaySwitch.set(autoplay);
+  transitionSwitch.set(transitionEnabled);
+  safetySwitch.set(safetyEnabled);
+  limiterSwitch.set(limiterEnabled);
+  noiseSwitch.set(noiseSuppression);
+  echoSwitch.set(echoCancellation);
+  micSwitch.set(micEnabled);
 
   songs=[];
   sounds=[];
@@ -704,7 +698,7 @@ function ensureAudio(){
   masterGain=audioContext.createGain();
 
   masterLimiter=audioContext.createDynamicsCompressor();
-  masterLimiter.threshold.value=-1;
+  masterLimiter.threshold.value=-3;
   masterLimiter.knee.value=0;
   masterLimiter.ratio.value=20;
   masterLimiter.attack.value=.003;
@@ -719,24 +713,29 @@ function ensureAudio(){
   soundGain.connect(masterGain);
   showSoundGain.connect(masterGain);
 
-  /* SENDESIGNAL: enthält Mikrofon, Musik und Sounds und geht nur an die Hörer. */
-  masterGain.connect(masterLimiter);
-  masterLimiter.connect(streamDestination);
-
-  /* LOKALES MONITORING: Musik und Sounds bleiben hörbar, das eigene Mikrofon
-     wird NICHT mehr in den verzögerten Browser-Kopfhörerausgang zurückgeführt. */
+  // Getrennter lokaler Monitor: Musik und Effekte bleiben hörbar,
+  // das Mikrofon wird aber nicht über den verzögerten Sendemix zurückgeführt.
   localMonitorGain=audioContext.createGain();
   localMonitorLimiter=audioContext.createDynamicsCompressor();
-  localMonitorLimiter.threshold.value=-1;
+  localMonitorLimiter.threshold.value=-3;
   localMonitorLimiter.knee.value=0;
   localMonitorLimiter.ratio.value=20;
   localMonitorLimiter.attack.value=.003;
   localMonitorLimiter.release.value=.12;
+
   musicGain.connect(localMonitorGain);
   soundGain.connect(localMonitorGain);
   showSoundGain.connect(localMonitorGain);
   localMonitorGain.connect(localMonitorLimiter);
   localMonitorLimiter.connect(audioContext.destination);
+
+  // Direkter Mikrofon-Monitor ohne den Broadcast-Limiter und ohne Stream-Rückweg.
+  micMonitorGain=audioContext.createGain();
+  micGain.connect(micMonitorGain);
+  micMonitorGain.connect(audioContext.destination);
+
+  masterGain.connect(masterLimiter);
+  masterLimiter.connect(streamDestination);
   masterLimiter.connect(outputAnalyser);
 
   mixedStream=streamDestination.stream;
@@ -782,11 +781,21 @@ function applyMixer(){
   );
  }
 
+ // Lokale Wiedergabe folgt dem Master-Regler.
  if(localMonitorGain){
   localMonitorGain.gain.setTargetAtTime(
    Number($("master").value)/100,
    audioContext.currentTime,.015
   );
+ }
+
+ // Die eigene Stimme wird lokal direkt abgehört, aber nicht nochmals
+ // durch den Broadcast-Ausgang zurück auf die Lautsprecher geschickt.
+ if(micMonitorGain){
+  const monitorLevel=micEnabled&&!isMuted
+   ?Number($("master").value)/100
+   :0;
+  micMonitorGain.gain.setTargetAtTime(monitorLevel,audioContext.currentTime,.01);
  }
 }
 
@@ -840,12 +849,12 @@ const micSwitch=toggleSwitch("micSwitch",true,v=>{
  applyMixer();
 });
 
-const noiseSwitch=toggleSwitch("noiseSwitch",false,v=>{
+const noiseSwitch=toggleSwitch("noiseSwitch",true,v=>{
  noiseSuppression=v;
  if(micStream)startMic();
 });
 
-const echoSwitch=toggleSwitch("echoSwitch",false,v=>{
+const echoSwitch=toggleSwitch("echoSwitch",true,v=>{
  echoCancellation=v;
  if(micStream)startMic();
 });
@@ -879,7 +888,7 @@ const safetySwitch=toggleSwitch("safetySwitch",true,v=>{
 const limiterSwitch=toggleSwitch("limiterSwitch",true,v=>{
  limiterEnabled=v;
  if(micLimiter&&audioContext){
-  micLimiter.threshold.setTargetAtTime(v?-3:0,audioContext.currentTime,.03);
+  micLimiter.threshold.setTargetAtTime(v?-8:0,audioContext.currentTime,.03);
  }
 });
 
@@ -919,11 +928,11 @@ function updateCompressor(){
  if(!micCompressor||!audioContext)return;
 
  const settings={
-  1:{threshold:-20,ratio:2,attack:.015,release:.24},
-  2:{threshold:-23,ratio:2.5,attack:.012,release:.22},
-  3:{threshold:-25,ratio:3,attack:.01,release:.2},
-  4:{threshold:-28,ratio:3.8,attack:.008,release:.18},
-  5:{threshold:-30,ratio:4.5,attack:.006,release:.16}
+  1:{threshold:-18,ratio:2,attack:.012,release:.22},
+  2:{threshold:-22,ratio:2.5,attack:.01,release:.2},
+  3:{threshold:-24,ratio:3.5,attack:.008,release:.18},
+  4:{threshold:-27,ratio:4.5,attack:.006,release:.16},
+  5:{threshold:-30,ratio:5.5,attack:.005,release:.15}
  }[$("compressor").value];
 
  micCompressor.threshold.setTargetAtTime(settings.threshold,audioContext.currentTime,.03);
@@ -931,57 +940,7 @@ function updateCompressor(){
  micCompressor.attack.setTargetAtTime(settings.attack,audioContext.currentTime,.03);
  micCompressor.release.setTargetAtTime(settings.release,audioContext.currentTime,.03);
 }
-
-/* MIKROFON */
-
-async function loadMicrophones(){
- try{
-  const devices=await navigator.mediaDevices.enumerateDevices();
-  const mics=devices.filter(d=>d.kind==="audioinput");
-  const old=$("micSelect").value;
-
-  $("micSelect").innerHTML="";
-
-  mics.forEach((m,i)=>{
-   const option=document.createElement("option");
-   option.value=m.deviceId;
-   option.textContent=m.label||"Mikrofon "+(i+1);
-   $("micSelect").appendChild(option);
-  });
-
-  if(old&&mics.some(m=>m.deviceId===old))$("micSelect").value=old;
-  if(!mics.length)$("micSelect").innerHTML="<option>Kein Mikrofon gefunden</option>";
- }catch(e){console.warn(e)}
-}
-
-function disconnectMicProcessing(){
- [micSource,micHighpass,micInputGain,micCompressor,micMakeupGain,micLimiter].forEach(n=>{
-  if(n)try{n.disconnect()}catch(e){}
- });
-
- micHighpass=micInputGain=micCompressor=micMakeupGain=micLimiter=null;
-}
-
-async function startMic(){
- try{
-  if(!navigator.mediaDevices?.getUserMedia){
-   throw new Error("Mikrofonzugriff nicht verfügbar. Bitte HTTPS verwenden.");
-  }
-
-  const oldStream=micStream;
-  if(oldStream)oldStream.getTracks().forEach(t=>t.stop());
-
-  disconnectMicProcessing();
-  ensureAudio();
-
-  micStream=await navigator.mediaDevices.getUserMedia({
-   audio:{
-    deviceId:$("micSelect").value?{exact:$("micSelect").value}:undefined,
-    channelCount:{ideal:1},
-    sampleRate:{ideal:48000},
-    echoCancellation:echoCancellation,
-    noiseSuppression:noiseSuppression,
-    autoGainControl:false
+     autoGainControl:false
    }
   });
 
@@ -995,18 +954,15 @@ async function startMic(){
 
   micHighpass=audioContext.createBiquadFilter();
   micHighpass.type="highpass";
-  micHighpass.frequency.value=70;
+  micHighpass.frequency.value=85;
 
   micInputGain=audioContext.createGain();
 
   micCompressor=audioContext.createDynamicsCompressor();
-  micCompressor.knee.value=8;
-
-  micMakeupGain=audioContext.createGain();
-  micMakeupGain.gain.value=1.35;
+  micCompressor.knee.value=6;
 
   micLimiter=audioContext.createDynamicsCompressor();
-  micLimiter.threshold.value=limiterEnabled?-3:0;
+  micLimiter.threshold.value=limiterEnabled?-8:0;
   micLimiter.knee.value=0;
   micLimiter.ratio.value=20;
   micLimiter.attack.value=.001;
@@ -1015,18 +971,17 @@ async function startMic(){
   micSource.connect(micHighpass);
   micHighpass.connect(micInputGain);
   micInputGain.connect(micCompressor);
-  micCompressor.connect(micMakeupGain);
-  micMakeupGain.connect(micLimiter);
+  micCompressor.connect(micLimiter);
   micLimiter.connect(micGain);
-  /* micGain geht ausschließlich in Sendemix und Hörertelefon, nicht in den lokalen Ausgang. */
 
   updateMicInputGain();
   updateCompressor();
-       $("micBtn").textContent="MIKROFON DEAKTIVIEREN";
+
+  $("micBtn").textContent="MIKROFON DEAKTIVIEREN";
   $("muteBtn").disabled=false;
   $("micSelect").disabled=true;
   $("micWarning").textContent="Mikrofon aktiv. Eingangspegel wird kontrolliert.";
-  $("micInfo").textContent="Mikrofon aktiv · Browser-Rauschfilter aus · Sprachkompressor und Limiter aktiv.";
+  $("micInfo").textContent="Mikrofon aktiv · automatische Verstärkung ausgeschaltet.";
 
   micEnabled=true;
   isMuted=false;
@@ -1638,7 +1593,7 @@ async function startSongTransition(){
   cancelTransition();
  }
 }
- /* SOUNDBOARD */
+  /* SOUNDBOARD */
 
 async function decodeSounds(){
  if(!sounds.length)return;
@@ -1755,7 +1710,7 @@ function renderShowSounds(){
   button.textContent=sound.name.length>17?sound.name.slice(0,16)+"…":sound.name;
   const small=document.createElement("small");small.textContent=activeShowSounds.has(i)?"● LÄUFT · KLICK ZUM STOPPEN":"▶ STARTEN";button.appendChild(small);button.onclick=()=>toggleShowSound(i);
   const remove=document.createElement("button");remove.textContent="×";remove.title="Showsound entfernen";remove.style.position="absolute";remove.style.top="2px";remove.style.right="3px";remove.style.background="transparent";remove.style.border="0";remove.style.color="white";
-       remove.onclick=e=>{e.stopPropagation();stopShowSound(i,true);showSounds.splice(i,1);const remapped=new Map();for(const [oldIndex,entry] of activeShowSounds){if(oldIndex<i)remapped.set(oldIndex,entry);else if(oldIndex>i)remapped.set(oldIndex-1,entry);}activeShowSounds=remapped;renderShowSounds();saveStudio();};
+  remove.onclick=e=>{e.stopPropagation();stopShowSound(i,true);showSounds.splice(i,1);const remapped=new Map();for(const [oldIndex,entry] of activeShowSounds){if(oldIndex<i)remapped.set(oldIndex,entry);else if(oldIndex>i)remapped.set(oldIndex-1,entry);}activeShowSounds=remapped;renderShowSounds();saveStudio();};
   wrapper.append(button,remove);box.appendChild(wrapper);
  });
 }
@@ -1959,6 +1914,21 @@ function acceptTalk(peerId){
   item.conn.send({type:"talk-accepted"});
 
   call.on("stream",stream=>{
+   // Gaststimme in den Sendemix einspeisen, damit alle Hörer sie hören.
+   ensureAudio();
+   const previousSource=talkBroadcastSources.get(peerId);
+   if(previousSource){
+    try{previousSource.disconnect()}catch(e){}
+   }
+   try{
+    const broadcastSource=audioContext.createMediaStreamSource(stream);
+    broadcastSource.connect(masterGain);
+    talkBroadcastSources.set(peerId,broadcastSource);
+   }catch(e){
+    console.error("Talk-Gast konnte nicht in den Sendemix geroutet werden:",e);
+   }
+
+   // Separates lokales Monitoring für den DJ.
    const monitor=new Audio();
    monitor.autoplay=true;
    monitor.playsInline=true;
@@ -1989,6 +1959,7 @@ function removeTalk(peerId,notify=false){
  const call=talkCalls.get(peerId);
  const pending=pendingTalkCalls.get(peerId);
  const monitor=talkMonitorAudios.get(peerId);
+ const broadcastSource=talkBroadcastSources.get(peerId);
 
  if(notify&&item&&item.conn?.open){
   try{
@@ -2003,6 +1974,11 @@ function removeTalk(peerId,notify=false){
  talkCalls.delete(peerId);
  pendingTalkCalls.delete(peerId);
  talkMonitorAudios.delete(peerId);
+ talkBroadcastSources.delete(peerId);
+
+ if(broadcastSource){
+  try{broadcastSource.disconnect()}catch(e){}
+ }
 
  if(monitor){
   try{
@@ -2330,7 +2306,8 @@ $("copyLink").onclick=async()=>{
   alert("Bitte den Link manuell kopieren.");
  }
 };
- /* GITHUB LOGIN / DJ-WHITELIST */
+
+/* GITHUB LOGIN / DJ-WHITELIST */
 
 async function refreshAccess(){
  if(accessCheckInProgress)return;
