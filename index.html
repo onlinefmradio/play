@@ -287,7 +287,7 @@ footer{text-align:center;padding:20px;color:#68746c;font-size:10px}
    <div class="talk-status">
     <div class="talk-dot" id="talkDot"></div>
     <div>
-          <strong id="talkStatus">TALK GESCHLOSSEN</strong>
+     <strong id="talkStatus">TALK GESCHLOSSEN</strong>
      <div class="small" id="talkStatusSub">Warte auf Sendestart.</div>
     </div>
    </div>
@@ -387,7 +387,6 @@ let peer=null,peerId=null,micStream=null,micSource=null;
 let audioContext=null,analyser=null,meterFrame=null;
 let musicSource=null,micGain=null,musicGain=null,soundGain=null,showSoundGain=null,masterGain=null;
 let streamDestination=null,mixedStream=null,outputAnalyser=null;
-let localMonitorGain=null,localMonitorLimiter=null,micMonitorGain=null;
 let micHighpass=null,micInputGain=null,micCompressor=null,micLimiter=null,masterLimiter=null;
 
 let isLive=false,isMuted=false;
@@ -403,7 +402,6 @@ let talkQueue=new Map();
 let talkCalls=new Map();
 let pendingTalkCalls=new Map();
 let talkMonitorAudios=new Map();
-let talkBroadcastSources=new Map();
 let talkDestination=null;
 let talkOpenSwitch=null;
 
@@ -570,13 +568,13 @@ async function loadStudio(){
   echoCancellation=s.echoCancellation!==false;
   micEnabled=s.micEnabled!==false;
 
-  autoplaySwitch.set(autoplay);
-  transitionSwitch.set(transitionEnabled);
-  safetySwitch.set(safetyEnabled);
-  limiterSwitch.set(limiterEnabled);
-  noiseSwitch.set(noiseSuppression);
-  echoSwitch.set(echoCancellation);
-  micSwitch.set(micEnabled);
+  setSwitchClass("autoplaySwitch",autoplay);
+  setSwitchClass("transitionSwitch",transitionEnabled);
+  setSwitchClass("safetySwitch",safetyEnabled);
+  setSwitchClass("limiterSwitch",limiterEnabled);
+  setSwitchClass("noiseSwitch",noiseSuppression);
+  setSwitchClass("echoSwitch",echoCancellation);
+  setSwitchClass("micSwitch",micEnabled);
 
   songs=[];
   sounds=[];
@@ -713,28 +711,8 @@ function ensureAudio(){
   soundGain.connect(masterGain);
   showSoundGain.connect(masterGain);
 
-  // Getrennter lokaler Monitor: Musik und Effekte bleiben hörbar,
-  // das Mikrofon wird aber nicht über den verzögerten Sendemix zurückgeführt.
-  localMonitorGain=audioContext.createGain();
-  localMonitorLimiter=audioContext.createDynamicsCompressor();
-  localMonitorLimiter.threshold.value=-3;
-  localMonitorLimiter.knee.value=0;
-  localMonitorLimiter.ratio.value=20;
-  localMonitorLimiter.attack.value=.003;
-  localMonitorLimiter.release.value=.12;
-
-  musicGain.connect(localMonitorGain);
-  soundGain.connect(localMonitorGain);
-  showSoundGain.connect(localMonitorGain);
-  localMonitorGain.connect(localMonitorLimiter);
-  localMonitorLimiter.connect(audioContext.destination);
-
-  // Direkter Mikrofon-Monitor ohne den Broadcast-Limiter und ohne Stream-Rückweg.
-  micMonitorGain=audioContext.createGain();
-  micGain.connect(micMonitorGain);
-  micMonitorGain.connect(audioContext.destination);
-
   masterGain.connect(masterLimiter);
+  masterLimiter.connect(audioContext.destination);
   masterLimiter.connect(streamDestination);
   masterLimiter.connect(outputAnalyser);
 
@@ -779,23 +757,6 @@ function applyMixer(){
    Number($("master").value)/100,
    audioContext.currentTime,.015
   );
- }
-
- // Lokale Wiedergabe folgt dem Master-Regler.
- if(localMonitorGain){
-  localMonitorGain.gain.setTargetAtTime(
-   Number($("master").value)/100,
-   audioContext.currentTime,.015
-  );
- }
-
- // Die eigene Stimme wird lokal direkt abgehört, aber nicht nochmals
- // durch den Broadcast-Ausgang zurück auf die Lautsprecher geschickt.
- if(micMonitorGain){
-  const monitorLevel=micEnabled&&!isMuted
-   ?Number($("master").value)/100
-   :0;
-  micMonitorGain.gain.setTargetAtTime(monitorLevel,audioContext.currentTime,.01);
  }
 }
 
@@ -940,7 +901,57 @@ function updateCompressor(){
  micCompressor.attack.setTargetAtTime(settings.attack,audioContext.currentTime,.03);
  micCompressor.release.setTargetAtTime(settings.release,audioContext.currentTime,.03);
 }
-     autoGainControl:false
+
+/* MIKROFON */
+
+async function loadMicrophones(){
+ try{
+  const devices=await navigator.mediaDevices.enumerateDevices();
+  const mics=devices.filter(d=>d.kind==="audioinput");
+  const old=$("micSelect").value;
+
+  $("micSelect").innerHTML="";
+
+  mics.forEach((m,i)=>{
+   const option=document.createElement("option");
+   option.value=m.deviceId;
+   option.textContent=m.label||"Mikrofon "+(i+1);
+   $("micSelect").appendChild(option);
+  });
+
+  if(old&&mics.some(m=>m.deviceId===old))$("micSelect").value=old;
+  if(!mics.length)$("micSelect").innerHTML="<option>Kein Mikrofon gefunden</option>";
+ }catch(e){console.warn(e)}
+}
+
+function disconnectMicProcessing(){
+ [micSource,micHighpass,micInputGain,micCompressor,micLimiter].forEach(n=>{
+  if(n)try{n.disconnect()}catch(e){}
+ });
+
+ micHighpass=micInputGain=micCompressor=micLimiter=null;
+}
+
+async function startMic(){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia){
+   throw new Error("Mikrofonzugriff nicht verfügbar. Bitte HTTPS verwenden.");
+  }
+
+  const oldStream=micStream;
+  if(oldStream)oldStream.getTracks().forEach(t=>t.stop());
+
+  disconnectMicProcessing();
+  ensureAudio();
+
+  micStream=await navigator.mediaDevices.getUserMedia({
+   audio:{
+    deviceId:$("micSelect").value?{exact:$("micSelect").value}:undefined,
+    channelCount:{ideal:1},
+    sampleRate:{ideal:48000},
+    echoCancellation:echoCancellation,
+    noiseSuppression:noiseSuppression,
+    autoGainControl:false
    }
   });
 
@@ -1593,7 +1604,7 @@ async function startSongTransition(){
   cancelTransition();
  }
 }
-  /* SOUNDBOARD */
+ /* SOUNDBOARD */
 
 async function decodeSounds(){
  if(!sounds.length)return;
@@ -1914,21 +1925,6 @@ function acceptTalk(peerId){
   item.conn.send({type:"talk-accepted"});
 
   call.on("stream",stream=>{
-   // Gaststimme in den Sendemix einspeisen, damit alle Hörer sie hören.
-   ensureAudio();
-   const previousSource=talkBroadcastSources.get(peerId);
-   if(previousSource){
-    try{previousSource.disconnect()}catch(e){}
-   }
-   try{
-    const broadcastSource=audioContext.createMediaStreamSource(stream);
-    broadcastSource.connect(masterGain);
-    talkBroadcastSources.set(peerId,broadcastSource);
-   }catch(e){
-    console.error("Talk-Gast konnte nicht in den Sendemix geroutet werden:",e);
-   }
-
-   // Separates lokales Monitoring für den DJ.
    const monitor=new Audio();
    monitor.autoplay=true;
    monitor.playsInline=true;
@@ -1959,7 +1955,6 @@ function removeTalk(peerId,notify=false){
  const call=talkCalls.get(peerId);
  const pending=pendingTalkCalls.get(peerId);
  const monitor=talkMonitorAudios.get(peerId);
- const broadcastSource=talkBroadcastSources.get(peerId);
 
  if(notify&&item&&item.conn?.open){
   try{
@@ -1974,11 +1969,6 @@ function removeTalk(peerId,notify=false){
  talkCalls.delete(peerId);
  pendingTalkCalls.delete(peerId);
  talkMonitorAudios.delete(peerId);
- talkBroadcastSources.delete(peerId);
-
- if(broadcastSource){
-  try{broadcastSource.disconnect()}catch(e){}
- }
 
  if(monitor){
   try{
@@ -2306,8 +2296,7 @@ $("copyLink").onclick=async()=>{
   alert("Bitte den Link manuell kopieren.");
  }
 };
-
-/* GITHUB LOGIN / DJ-WHITELIST */
+ /* GITHUB LOGIN / DJ-WHITELIST */
 
 async function refreshAccess(){
  if(accessCheckInProgress)return;
