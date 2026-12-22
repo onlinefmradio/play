@@ -758,7 +758,7 @@ function applyMixer(){
  if(musicGain){
   musicGain.gain.setTargetAtTime(
    Number($("musicVolume").value)/100*
-       Number($("mixMusic").value)/100,
+      Number($("mixMusic").value)/100,
    audioContext.currentTime,.015
   );
  }
@@ -1385,7 +1385,7 @@ function bindActiveAudioEvents(){
  };
 
  activeAudio.ontimeupdate=()=>{
-     const duration=activeAudio.duration;
+    const duration=activeAudio.duration;
   const remaining=duration-activeAudio.currentTime;
 
   if(Number.isFinite(duration)&&duration>0){
@@ -1952,7 +1952,7 @@ function renderTalkQueue(){
   accept.onclick=()=>acceptTalk(id);
 
   const reject=document.createElement("button");
-     reject.textContent=item.status==="active"?"TRENNEN":"ABLEHNEN";
+    reject.textContent=item.status==="active"?"TRENNEN":"ABLEHNEN";
   reject.onclick=()=>rejectTalk(id);
 
   row.append(info,accept,reject);
