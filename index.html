@@ -365,7 +365,7 @@ function updateHeaderClock(){
   timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"
  }).format(now);
  const date=new Intl.DateTimeFormat("de-DE",{
-  timeZone:"Europe/Berlin",weekday:"long",day:"numeric",month:"long',year:"numeric"
+  timeZone:"Europe/Berlin",weekday:"long",day:"numeric",month:"long",year:"numeric"
  }).format(now);
  $("headerTime").textContent=time;
  $("headerDate").textContent=date;
